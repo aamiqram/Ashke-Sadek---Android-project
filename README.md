@@ -111,9 +111,9 @@ GitHub Actions runs catalogue validation and assembles debug and release APK var
 
 ## Updates and release process
 
-After a successful result, the updater waits 24 hours before its next automatic check; a manual check is also available on the home screen. A failed network check is not cached as success. The updater only accepts APK information from the repository's `update.json` manifest. Before installation, the app verifies the APK checksum, package name, version code and signing certificate. Android displays the final installation confirmation; the app cannot install silently.
+After a successful result, the updater waits 24 hours before its next automatic check; a manual check is also available on the home screen. A failed network check is not cached as success. The updater reads `update.json` from the public downloads repository first and falls back to this repository. Before installation, the app verifies the APK checksum, package name, version code and signing certificate. Android displays the final installation confirmation; the app cannot install silently.
 
-Normal pushes to `main` build QA artifacts but do not publish a release. Publishing requires a successful manual dispatch of the build workflow on `main`, the variable `ASHKE_STABLE_RELEASE_READY=true`, and the permanent signing secrets below.
+Normal pushes to `main` build QA artifacts but do not publish a release. Publishing requires a successful manual dispatch of the build workflow on `main`, the variable `ASHKE_STABLE_RELEASE_READY=true`, and the permanent signing secrets below. The release workflow publishes the signed APK, `update.json` and checksum to `aamiqram/ashke-sadek-downloads`, then force-pushes the raw `update-mirror` branch there. The public repository can therefore stay public while this source repository is private.
 
 Every release must use the same permanent signing key and a higher version code. Generate and back up the key securely; never commit it or share its passwords:
 
@@ -130,6 +130,7 @@ In **GitHub → Settings → Secrets and variables → Actions**, configure:
 | `ASHKE_KEYSTORE_PASSWORD` | Keystore password |
 | `ASHKE_KEY_ALIAS` | Signing key alias |
 | `ASHKE_KEY_PASSWORD` | Key password |
+| `DOWNLOADS_REPO_TOKEN` | Token with **Contents: Read and write** on `aamiqram/ashke-sadek-downloads`; used to publish the release and mirror branch |
 | `ASHKE_STABLE_RELEASE_READY` | Actions variable; set to `true` only after validating the permanent key and signed update path |
 
 Use the in-app JSON backup before changing signing keys or moving between installations that cannot update in place. A same-certificate update preserves app data.
