@@ -160,7 +160,7 @@ final class VoiceMatchEngine {
     }
 
     // ------------------------------------------------------------------
-    // Sketch prefilter (cheap first pass over all 583 documents)
+    // Sketch prefilter (cheap first pass over every catalogue document)
     // ------------------------------------------------------------------
 
     /** Character n-gram length for the sketch prefilter. */

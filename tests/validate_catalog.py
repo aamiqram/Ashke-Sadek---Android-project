@@ -21,22 +21,20 @@ MANIFEST = ROOT / "app/src/main/AndroidManifest.xml"
 
 payload = json.loads(gzip.decompress(CATALOG.read_bytes()).decode("utf-8"))
 songs = payload["songs"]
-# Duplicates removed per the book's list plus a strict deep scan; printed
-# numbers keep their gaps (removed numbers are absent, never renumbered).
-expected = {1: 82, 2: 285, 3: 216}
+# Every printed song is retained; duplicate copies stay in place so the
+# catalogue matches the book. Printed numbering is continuous 1..N per volume.
+expected = {1: 82, 2: 289, 3: 244}
 book_totals = {1: 82, 2: 289, 3: 244}
 total = sum(expected.values())
 assert len(songs) == total, f"Expected {total} songs, got {len(songs)}"
 assert len({song["id"] for song in songs}) == total, "Song IDs are not unique"
-removed = {int(volume): set(numbers)
-           for volume, numbers in payload["duplicateExclusions"]["removed"].items()}
+assert payload.get("songCount") == total, "Declared songCount does not match the catalogue"
 
 for volume, count in expected.items():
     rows = [song for song in songs if song["volume"] == volume]
     assert len(rows) == count, f"Volume {volume}: expected {count}, got {len(rows)}"
-    expected_numbers = [n for n in range(1, book_totals[volume] + 1)
-                        if n not in removed.get(volume, set())]
-    assert ([song["number"] for song in rows] == expected_numbers), f"Volume {volume}: numbering gap mismatch"
+    expected_numbers = list(range(1, book_totals[volume] + 1))
+    assert ([song["number"] for song in rows] == expected_numbers), f"Volume {volume}: numbering mismatch"
     for song in rows:
         assert song["id"] == f"{volume}-{song['number']}"
         assert song["title"].strip(), f"Missing title: {song['id']}"

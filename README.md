@@ -4,7 +4,7 @@ An offline-first Bengali songbook reader for the complete three-volume collectio
 
 [![Build Android APK](https://github.com/aamiqram/Ashke-Sadek---Android-project/actions/workflows/build-apk.yml/badge.svg?branch=main)](https://github.com/aamiqram/Ashke-Sadek---Android-project/actions/workflows/build-apk.yml)
 
-**583 songs · 3 volumes · Android 5.0+ · Bengali interface**
+**615 songs · 3 volumes · Android 5.0+ · Bengali interface**
 
 Minimum Android version is 5.0 (API 21); the app targets API 36 and is packaged for ARM phones. x86 emulator libraries are excluded.
 
@@ -59,15 +59,15 @@ Voice suggestions are always checked against the actual song text. Strict matchi
 
 ## Catalogue and reading layout
 
-The bundled catalogue contains **583 songs**: 82 in the first volume, 285 in the second and 216 in the third. It preserves all 5,973 source Word lyric paragraphs of the kept songs. Lyrics and paragraph formatting are read from the original Word document; the corrected copy supplies song titles and index order. The catalogue-generation script reads both documents and never edits either one. 32 verified duplicate songs (later copies of an earlier song) are excluded from the catalogue while printed song numbers keep their gaps, so the app stays cross-referenceable with the print edition.
+The bundled catalogue contains **615 songs**: 82 in the first volume, 289 in the second and 244 in the third. It preserves all 6,246 source Word lyric paragraphs. Lyrics and paragraph formatting are read from the original Word document; the corrected copy supplies song titles and index order. The catalogue-generation script reads both documents and never edits either one. Every printed song is retained, including duplicate copies, so the app matches the book page for page and printed numbers stay continuous.
 
 The reader maps Word alignment, indents and paragraph spacing to a fixed-width book column on typical phones, then scrolls through songs continuously. On narrower screens, the text scales to fit the available page. The source document mostly uses the SutonnyOMJ font, which is not bundled in the app; Android uses its Bengali system font instead. This makes line wrapping more consistent across common phone widths, but line breaks can still differ from Word or PDF and between Android system fonts. Readers can adjust text size inside the app.
 
 Integrity reference values:
 
-- Original Word file SHA-256: `9a08ce75cf41052ed0b8929b8febab0a46f9e6b4021d504b45a2cf79ad2f6fe3`
+- Original Word file SHA-256: `99cfb748ae79973104af2fe7c47fb6dabc31d6985c8ec006a2a5f11218c3b9ff`
 - Corrected index copy SHA-256: `8480af0447bcfd1b1816bdb339f7218482918b229ebdda4d568cabe161089d05`
-- Compressed catalogue: about 203 KB; expanded catalogue: about 2.14 MB
+- Compressed catalogue: about 212 KB; expanded catalogue: about 2.24 MB
 
 ## Performance and memory
 
@@ -141,7 +141,7 @@ Install Python 3 and `python-docx`, then run the extractor with the original Wor
 
 ```powershell
 python -m pip install python-docx
-python extract_catalog.py --original "C:\path\এশকে ছাদেক.docx" --index "C:\path\এশকে ছাদেক (ডুপ্লিকেট বাদ).docx"
+python extract_catalog.py --original "C:\path\এশকে ছাদেক.docx" --index "C:\path\সূচী-সংশোধিত (8480af04).docx"
 python tests\validate_catalog.py
 ```
 

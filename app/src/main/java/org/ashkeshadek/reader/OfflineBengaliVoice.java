@@ -216,7 +216,7 @@ final class OfflineBengaliVoice {
                 if (candidate != null) try { candidate.release(); } catch (Exception ignored) { }
             }
         }
-        throw new IllegalStateException("এই ফোনের মাইক্রোফোনে সমর্থিত অডিও রেট পাওয়া যায়নি।");
+        throw new IllegalStateException("এই ফোনের মাইকে উপযুক্ত অডিও সেটিং পাওয়া যায়নি।");
     }
 
     /**
@@ -390,11 +390,11 @@ final class OfflineBengaliVoice {
     private void runRecognitionLoop() {
         OnlineRecognizer recognizer = null;
         try {
-            status("বাংলা অফলাইন মডেল চালু হচ্ছে…");
+            status("ভয়েস সার্চ প্রস্তুত হচ্ছে…");
             recognizer = createRecognizer();
             modelReady = true;
             waitingForBegin = true;
-            status("প্রস্তুত। এখন গানের একটি লাইন বলুন—মিল পাওয়া গেলে গানটি ছুঁয়ে খুলুন।");
+            status("প্রস্তুত। গানের একটি লাইন বলুন; মিল পেলে গানটি ছুঁয়ে খুলুন।");
 
             while (!releaseRequested) {
                 synchronized (this) {
@@ -501,7 +501,7 @@ final class OfflineBengaliVoice {
             if (releaseRequested || stopRequested || sessionCancelled) return;
             audio.startRecording();
             if (audio.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
-                throw new IllegalStateException("মাইক্রোফোন রেকর্ডিং শুরু করতে পারেনি।");
+                throw new IllegalStateException("মাইক চালু করা যায়নি।");
             }
             status("শুনছি — একটি ছোট গানের লাইন বলুন।");
             short[] buffer = new short[Math.max(1600, input.sampleRate / 10)];
@@ -517,7 +517,7 @@ final class OfflineBengaliVoice {
                 int count = audio.read(buffer, 0, buffer.length);
                 if (count < 0) {
                     if (stopRequested || releaseRequested || sessionCancelled) break;
-                    throw new IllegalStateException("মাইক্রোফোন থেকে অডিও পাওয়া যাচ্ছে না (" + count + ")।");
+                    throw new IllegalStateException("মাইক থেকে শব্দ আসছে না।");
                 }
                 if (count == 0) continue;
                 trackMicrophoneEnergy(buffer, count,
@@ -566,7 +566,7 @@ final class OfflineBengaliVoice {
                     String finalPhrase = phrase;
                     main.post(() -> { if (!releaseRequested) listener.onResult(finalPhrase); });
                 } else {
-                    error("কোনো কথা শনাক্ত হয়নি। আবার বলুন অথবা লিখে গান খুঁজুন।");
+                    error("কিছু শোনা যায়নি। আবার বলুন, অথবা লিখে খুঁজুন।");
                 }
             }
         } catch (Throwable failure) {
@@ -588,7 +588,7 @@ final class OfflineBengaliVoice {
     private static String messageFor(Throwable failure) {
         String message = failure.getMessage();
         return message == null || message.trim().isEmpty()
-                ? "অফলাইন ভয়েস সার্চ চালু করা যায়নি। লিখে গান খুঁজুন।"
+                ? "ভয়েস সার্চ চালু করা যায়নি। লিখে খুঁজুন।"
                 : "ভয়েস সার্চ: " + message;
     }
 

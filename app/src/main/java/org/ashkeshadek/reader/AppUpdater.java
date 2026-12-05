@@ -210,7 +210,7 @@ final class AppUpdater {
                 String sha = manifest.optString("sha256", "");
                 String cert = manifest.optString("certificateSha256", "");
                 if (!startsWithReleasePrefix(apkUrl) || !isSha256(sha) || !isSha256(cert)) {
-                    throw new IllegalStateException("মিরর ম্যানিফেস্টে আপডেটের তথ্য অসম্পূর্ণ।");
+                    throw new IllegalStateException("আপডেটের তথ্য ঠিক নেই।");
                 }
                 String versionName = manifest.optString("versionName", "নতুন সংস্করণ");
                 return new UpdateInfo(versionCode, versionName, apkUrl, sha, cert,
@@ -221,7 +221,7 @@ final class AppUpdater {
                 failure = error;
             }
         }
-        throw failure != null ? failure : new IllegalStateException("কোনো মিরর পাওয়া যায়নি।");
+        throw failure != null ? failure : new IllegalStateException("আপডেটের ঠিকানা পাওয়া যায়নি।");
     }
 
     private static UpdateInfo newestFromReleasesApi(long installedVersion,
@@ -234,7 +234,7 @@ final class AppUpdater {
                 failure = error;
             }
         }
-        throw failure != null ? failure : new IllegalStateException("কোনো আপডেট সার্ভার পাওয়া যায়নি।");
+        throw failure != null ? failure : new IllegalStateException("আপডেট সার্ভার পাওয়া যায়নি।");
     }
 
     private static UpdateInfo newestFromReleasesApi(String releasesApi, long installedVersion,
@@ -316,35 +316,35 @@ final class AppUpdater {
      * so "no internet" complaints can be diagnosed from the dialog itself.
      */
     private static String describeNetworkFailure(Exception error) {
-        if (error == null) return "আপডেট খোঁজা যায়নি।";
+        if (error == null) return "আপডেট দেখা যায়নি।";
         String detail = error.getMessage();
         if (detail != null && detail.length() > 140) detail = detail.substring(0, 140) + "…";
         String suffix = detail == null || detail.trim().isEmpty() ? "" : "\n" + detail.trim();
         if (error instanceof java.net.UnknownHostException) {
-            return "ইন্টারনেট ঠিকানা (DNS) পাওয়া যায়নি — ওয়াই-ফাই বা মোবাইল ডেটা পুনরায় পরীক্ষা করুন।" + suffix;
+            return "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না — ওয়াই-ফাই বা মোবাইল ডেটা দেখুন।" + suffix;
         }
         if (error instanceof javax.net.ssl.SSLException) {
-            return "নিরাপদ সংযোগ (SSL) স্থাপন করা যায়নি।" + suffix;
+            return "নিরাপদ সংযোগ তৈরি করা যায়নি।" + suffix;
         }
         if (error instanceof java.net.SocketTimeoutException) {
-            return "সংযোগে সময় শেষ — নেটওয়ার্ক ধীর বা ব্যস্ত।" + suffix;
+            return "সংযোগে সময় শেষ — ইন্টারনেট ধীর বা ব্যস্ত।" + suffix;
         }
         if (error instanceof java.net.ConnectException) {
-            return "সার্ভারে সংযোগ করা যায়নি।" + suffix;
+            return "সার্ভারে সংযোগ করা যায়নি।" + suffix;
         }
         if (error instanceof java.net.SocketException || error instanceof java.io.IOException) {
-            return "সংযোগ মাঝপথে বিচ্ছিন্ন হয়েছে।" + suffix;
+            return "সংযোগ মাঝপথে ছিঁড়ে গেছে।" + suffix;
         }
-        return "আপডেট খোঁজা যায়নি।" + suffix;
+        return "আপডেট দেখা যায়নি।" + suffix;
     }
 
     static void downloadAndInstall(Activity activity, UpdateInfo update, InstallCallback callback) {
         appContext = activity.getApplicationContext();
         if (update.requiresMigration) {
             MAIN.post(() -> callback.onMigrationRequired(
-                    "এই আপডেটটি বর্তমান ইনস্টল করা অ্যাপের সাইনিং সার্টিফিকেটে সই করা নয়। "
-                    + "একবার নতুন সাইনিং কী-তে মাইগ্রেশন করতে হবে; পুরোনো অ্যাপ আনইনস্টল করলে "
-                    + "স্থানীয় প্রিয় গান ও বুকমার্ক মুছে যেতে পারে।"));
+                    "এই সংস্করণটি আগের অ্যাপের মতো একই কী দিয়ে সই করা নয়। "
+                    + "একবার নতুন করে ইনস্টল করতে হবে। আগে ব্যাকআপ না নিলে "
+                    + "প্রিয় গান ও বুকমার্ক মুছে যেতে পারে।"));
             return;
         }
 
@@ -354,24 +354,24 @@ final class AppUpdater {
                 postStatus(callback, "নতুন সংস্করণ ডাউনলোড হচ্ছে…");
                 File directory = new File(activity.getFilesDir(), "updates");
                 if (!directory.exists() && !directory.mkdirs()) {
-                    throw new IllegalStateException("আপডেট সংরক্ষণের জায়গা তৈরি করা যায়নি।");
+                    throw new IllegalStateException("আপডেট রাখার জায়গা তৈরি করা যায়নি।");
                 }
                 apk = new File(directory, UpdateApkProvider.UPDATE_APK_FILE);
                 downloadApk(update.apkUrl, apk);
 
-                postStatus(callback, "ডাউনলোড যাচাই করা হচ্ছে…");
+                postStatus(callback, "ডাউনলোড ঠিক আছে কি না দেখা হচ্ছে…");
                 if (!sameFingerprint(sha256(apk), update.sha256)) {
                     apk.delete();
-                    throw new IllegalStateException("ডাউনলোড করা APK-এর SHA-256 মেলেনি।");
+                    throw new IllegalStateException("ডাউনলোড করা ফাইলটি ঠিক নেই।");
                 }
                 PackageInfo archive = archivePackageInfo(activity, apk);
                 if (archive == null || !activity.getPackageName().equals(archive.packageName)) {
                     apk.delete();
-                    throw new IllegalStateException("এই APK-টি এশকে ছাদেক অ্যাপের নয়।");
+                    throw new IllegalStateException("এই ফাইলটি এশকে ছাদেকের নয়।");
                 }
                 if (versionCode(archive) != update.versionCode) {
                     apk.delete();
-                    throw new IllegalStateException("APK সংস্করণ নম্বরের সঙ্গে আপডেটের তথ্য মেলেনি।");
+                    throw new IllegalStateException("ফাইলের সংস্করণ নম্বর মিলছে না।");
                 }
 
                 String archiveCertificate = certificateSha256(archive);
@@ -379,8 +379,8 @@ final class AppUpdater {
                 if (!sameFingerprint(archiveCertificate, update.certificateSha256)
                         || !sameFingerprint(archiveCertificate, installed)) {
                     apk.delete();
-                    postMigration(callback, "এই APK-এর সাইনিং সার্টিফিকেট বর্তমান অ্যাপের সঙ্গে মেলেনি। "
-                            + "নিরাপদ in-place update করা যাবে না।");
+                    postMigration(callback, "এই ফাইলের সই আগের অ্যাপের সঙ্গে মেলেনি। "
+                            + "তাই আগের অ্যাপের ওপর সরাসরি ইনস্টল করা যাবে না।");
                     return;
                 }
 
@@ -395,7 +395,7 @@ final class AppUpdater {
                                     Uri.parse("package:" + activity.getPackageName()));
                             activity.startActivity(settings);
                         } catch (Exception error) {
-                            callback.onError("Android-এর অ্যাপ ইনস্টল অনুমতি সেটিংস খোলা যায়নি।");
+                            callback.onError("Android-এর ইনস্টল অনুমতির সেটিংস খোলা যায়নি।");
                         }
                     });
                     return;
@@ -412,7 +412,7 @@ final class AppUpdater {
                 if (apk != null && apk.exists()) apk.delete();
                 String message = error.getMessage();
                 postError(callback, message == null
-                        ? "আপডেট ইনস্টল করার প্রস্তুতি ব্যর্থ হয়েছে।" : message);
+                        ? "আপডেট ইনস্টল করার প্রস্তুতি নেওয়া যায়নি।" : message);
             }
         }, "ashke-update-download").start();
     }
@@ -478,7 +478,7 @@ final class AppUpdater {
                 apk.delete();
                 clearPending(state);
                 MAIN.post(() -> android.widget.Toast.makeText(activity,
-                        "অপেক্ষমাণ আপডেটটি যাচাই করা যায়নি। আবার আপডেট খুঁজুন।",
+                        "অপেক্ষমাণ আপডেটটি ঠিক আছে কি না দেখা যায়নি। আবার আপডেট দেখুন।",
                         android.widget.Toast.LENGTH_LONG).show());
             }
         }, "ashke-update-resume").start();
@@ -538,7 +538,7 @@ final class AppUpdater {
             committed = true;
             clearPending(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
             apk.delete(); // PackageInstaller has copied the verified APK into its session.
-            postStatus(callback, "Android-এর ইনস্টল নিশ্চিতকরণ খুলছে…");
+            postStatus(callback, "Android-এর ইনস্টল অনুমতি চাওয়া হচ্ছে…");
         } finally {
             if (session != null) session.close();
             if (!committed) installer.abandonSession(sessionId);
@@ -572,10 +572,10 @@ final class AppUpdater {
                 Log.i(TAG, "Opening the platform installer on API "
                         + Build.VERSION.SDK_INT);
                 activity.startActivityForResult(install, REQUEST_INSTALL_APK);
-                postStatus(callback, "Android-এর ইনস্টল নিশ্চিতকরণ খুলছে…");
+                postStatus(callback, "Android-এর ইনস্টল অনুমতি চাওয়া হচ্ছে…");
             } catch (Exception error) {
                 Log.i(TAG, "Platform installer could not open: " + error);
-                postError(callback, "Android-এর ইনস্টলার খোলা যায়নি। আবার আপডেট খুঁজুন।");
+                postError(callback, "Android-এর ইনস্টলার খোলা যায়নি। আবার আপডেট দেখুন।");
             }
         });
     }
@@ -623,7 +623,7 @@ final class AppUpdater {
             signatures = info.signatures;
         }
         if (signatures == null || signatures.length != 1) {
-            throw new IllegalStateException("অ্যাপের সাইনিং সার্টিফিকেট যাচাই করা যায়নি।");
+            throw new IllegalStateException("অ্যাপের পরিচয় যাচাই করা যায়নি।");
         }
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         return toHex(digest.digest(signatures[0].toByteArray()));
@@ -983,7 +983,7 @@ final class AppUpdater {
                 NotificationChannel channel = new NotificationChannel(
                         MainActivity.UPDATE_NOTIFICATION_CHANNEL, "\u0985\u09cd\u09af\u09be\u09aa \u0986\u09aa\u09a1\u09c7\u099f",
                         NotificationManager.IMPORTANCE_DEFAULT);
-                channel.setDescription("\u09a8\u09a4\u09c1\u09a8 \u09b8\u0982\u09b8\u09cd\u0995\u09b0\u09a3\u09c7\u09b0 \u0998\u09cb\u09b7\u09a3\u09be");
+                channel.setDescription("নতুন সংস্করণের খবর");
                 manager.createNotificationChannel(channel);
             }
             Notification.Builder builder;
@@ -1019,7 +1019,7 @@ final class AppUpdater {
 
     private static String readText(String url, int maxBytes) throws Exception {
         if (!isAllowedReadUrl(url)) {
-            throw new IllegalStateException("অনুমোদিত আপডেট ঠিকানা নয়।");
+            throw new IllegalStateException("এই আপডেটের ঠিকানা অনুমোদিত নয়।");
         }
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setConnectTimeout(15000);
@@ -1036,16 +1036,16 @@ final class AppUpdater {
                 String remaining = connection.getHeaderField("X-RateLimit-Remaining");
                 if (response == 403 && "0".equals(remaining)) {
                     throw new IllegalStateException(
-                            "GitHub অনুরোধ-সীমা শেষ (HTTP 403) — ভাগ করা ইন্টারনেটে সাধারণ; কিছুক্ষণ পর আবার চেষ্টা করুন।");
+                            "এই মুহূর্তে সার্ভার সাড়া দিচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।");
                 }
-                throw new IllegalStateException("আপডেট সার্ভার সাড়া দেয়নি (HTTP " + response + ")।");
+                throw new IllegalStateException("আপডেট সার্ভার সাড়া দিচ্ছে না (HTTP " + response + ")।");
             }
             try (InputStream input = new BufferedInputStream(connection.getInputStream());
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 int count;
                 while ((count = input.read(buffer)) != -1) {
-                    if (output.size() + count > maxBytes) throw new IllegalStateException("আপডেটের তথ্য অস্বাভাবিক বড়।");
+                    if (output.size() + count > maxBytes) throw new IllegalStateException("আপডেটের তথ্য খুব বড়।");
                     output.write(buffer, 0, count);
                 }
                 return output.toString("UTF-8");

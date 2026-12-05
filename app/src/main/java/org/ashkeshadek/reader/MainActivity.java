@@ -112,8 +112,8 @@ public class MainActivity extends Activity {
     private static volatile boolean crashDiagnosticHandlerInstalled;
     private static final int MAX_PENDING_FEEDBACK = 20;
     private static final String[] FEEDBACK_CATEGORIES = {
-            "অ্যাপে সমস্যা হচ্ছে", "অ্যাপ ধীর / আটকে যাচ্ছে", "গান খুঁজে পাচ্ছি না",
-            "গানের লেখা বা সাজানো ভুল", "নতুন ফিচার বা উন্নতির পরামর্শ"
+            "অ্যাপে সমস্যা হচ্ছে", "অ্যাপ ধীর বা আটকে যাচ্ছে", "গান খুঁজে পাচ্ছি না",
+            "গানের লেখা বা সাজানো ভুল", "নতুন সুবিধার পরামর্শ"
     };
     // Text folding, the old-spelling alias bridge, the strict scorer and the
     // voice alignment matcher live in VoiceMatchEngine (pure JDK) so the CI
@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, VoiceCandidate> voiceCandidateHistory =
             new java.util.HashMap<>();
     /** Voice ranking runs on a worker thread; the UI thread only applies
-     * finished results, so 583-song scoring never blocks recognition. */
+     * finished results, so catalogue-wide scoring never blocks recognition. */
     private java.util.concurrent.ExecutorService voiceMatchExecutor;
     /** Bumped per transcript and on session end; stale results are dropped. */
     private final java.util.concurrent.atomic.AtomicLong voiceMatchSequence =
@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         body.addView(title, matchWrap());
         addSpace(body, 10);
-        TextView status = label("গানের বই প্রস্তুত হচ্ছে…", 15, MUTED, false);
+        TextView status = label("বই খোলা হচ্ছে…", 15, MUTED, false);
         status.setGravity(Gravity.CENTER);
         status.setTag("startup-status");
         body.addView(status, matchWrap());
@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
         activeSearchResults = null;
         if (page != null && currentScreen.equals("loading")) {
             TextView status = page.findViewWithTag("startup-status");
-            if (status != null) status.setText("গানের বই প্রস্তুত হচ্ছে…");
+            if (status != null) status.setText("বই খোলা হচ্ছে…");
         }
         new Thread(() -> {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
@@ -371,7 +371,7 @@ public class MainActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(24), dp(24), dp(24), dp(24));
         page.addView(body, new LinearLayout.LayoutParams(-1, -1));
-        TextView message = label("গানের বইটি খোলা যায়নি। আবার চেষ্টা করুন।", 15, TEXT, true);
+        TextView message = label("বইটি খোলা যায়নি। আবার চেষ্টা করুন।", 15, TEXT, true);
         message.setGravity(Gravity.CENTER);
         body.addView(message, matchWrap());
         addSpace(body, 14);
@@ -407,6 +407,7 @@ public class MainActivity extends Activity {
         try (InputStream input = openCatalog();
              JsonReader reader = new JsonReader(new InputStreamReader(input, "UTF-8"))) {
             boolean foundSongs = false;
+            int declaredSongCount = 0;
             reader.beginObject();
             while (reader.hasNext()) {
                 String name = reader.nextName();
@@ -415,12 +416,15 @@ public class MainActivity extends Activity {
                     reader.beginArray();
                     while (reader.hasNext()) songs.add(readSong(reader));
                     reader.endArray();
+                } else if ("songCount".equals(name)) {
+                    declaredSongCount = reader.nextInt();
                 } else {
                     reader.skipValue();
                 }
             }
             reader.endObject();
-            if (!foundSongs || songs.size() != 583) {
+            if (!foundSongs || songs.isEmpty()
+                    || (declaredSongCount > 0 && songs.size() != declaredSongCount)) {
                 throw new IllegalStateException("Catalogue song count mismatch: " + songs.size());
             }
             return true;
@@ -641,11 +645,8 @@ public class MainActivity extends Activity {
         LinearLayout hero = cardColumn();
         hero.setBackground(roundFill(GREEN_DARK, 22));
         hero.setPadding(dp(20), dp(22), dp(20), dp(20));
-        TextView over = label("আপনার গানের বই", 12, 0xFFDAE8DE, true);
         TextView heroTitle = label("এশকে ছাদেক", 30, 0xFFFFFFFF, true);
-        TextView heroSub = label("তিন খণ্ডের ভান্ডারী গান — সবসময় সঙ্গে", 13, 0xFFE0EAE3, false);
-        hero.addView(over);
-        addSpace(hero, 8);
+        TextView heroSub = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)", 12, 0xFFE0EAE3, false);
         hero.addView(heroTitle);
         addSpace(hero, 6);
         hero.addView(heroSub);
@@ -659,7 +660,7 @@ public class MainActivity extends Activity {
         LinearLayout bookInfo = new LinearLayout(this);
         bookInfo.setOrientation(LinearLayout.VERTICAL);
         bookInfo.setPadding(dp(12), 0, 0, 0);
-        bookInfo.addView(label("বই ও লেখক", 15, TEXT, true));
+        bookInfo.addView(label("বই পরিচিতি", 15, TEXT, true));
         addSpace(bookInfo, 3);
         bookInfo.addView(label("প্রচ্ছদ ও লেখক পরিচিতি", 11, MUTED, false));
         bookCard.addView(bookInfo, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -677,7 +678,7 @@ public class MainActivity extends Activity {
             loading.setPadding(dp(4), 0, dp(4), 0);
             ProgressBar progress = new ProgressBar(this);
             loading.addView(progress, new LinearLayout.LayoutParams(dp(18), dp(18)));
-            TextView loadingText = label("গানের তালিকা প্রস্তুত হচ্ছে…", 11, MUTED, false);
+            TextView loadingText = label("গান সাজানো হচ্ছে…", 11, MUTED, false);
             LinearLayout.LayoutParams loadingTextParams = new LinearLayout.LayoutParams(-2, -2);
             loadingTextParams.leftMargin = dp(8);
             loading.addView(loadingText, loadingTextParams);
@@ -691,7 +692,7 @@ public class MainActivity extends Activity {
             if (last != null) {
                 LinearLayout continueCard = cardColumn();
                 continueCard.setPadding(dp(16), dp(14), dp(16), dp(14));
-                TextView kicker = label("পড়তে থাকুন", 12, GREEN, true);
+                TextView kicker = label("পড়া চালিয়ে যান", 12, GREEN, true);
                 TextView title = label(last.title, 17, TEXT, true);
                 TextView meta = label(volumeNames.get(last.volume - 1) + "  ·  গান " + bn(last.number), 12, MUTED, false);
                 continueCard.addView(kicker); addSpace(continueCard, 4); continueCard.addView(title); addSpace(continueCard, 4); continueCard.addView(meta);
@@ -726,7 +727,7 @@ public class MainActivity extends Activity {
         TextView section = label("গান খুঁজুন", 18, TEXT, true);
         body.addView(section);
         addSpace(body, 10);
-        EditText search = searchField("গানের নাম বা গানের কোনো লাইন লিখুন");
+        EditText search = searchField("গানের নাম বা একটি লাইন লিখুন");
         activeSearch = search;
         body.addView(searchInputRow(search), matchWrap());
         LinearLayout results = new LinearLayout(this); results.setOrientation(LinearLayout.VERTICAL);
@@ -737,7 +738,7 @@ public class MainActivity extends Activity {
         }));
         addSpace(body, 18);
 
-        body.addView(label("তিনটি খণ্ড", 18, TEXT, true));
+        body.addView(label("তিন খণ্ড", 18, TEXT, true));
         addSpace(body, 10);
         for (int v = 1; v <= 3; v++) {
             final int volume = v;
@@ -748,14 +749,15 @@ public class MainActivity extends Activity {
             info.setPadding(dp(12), 0, 0, 0);
             info.addView(label(volumeNames.get(v - 1), 16, TEXT, true));
             addSpace(info, 3);
-            int count = catalogReady ? countInVolume(v) : new int[]{0, 82, 285, 216}[v];
-            info.addView(label(count + "টি গান", 12, MUTED, false));
+            String countLabel = catalogReady
+                    ? countInVolume(v) + "টি গান" : "গান সাজানো হচ্ছে…";
+            info.addView(label(countLabel, 12, MUTED, false));
             volumeCard.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
             volumeCard.addView(label("›", 26, GREEN, true));
             volumeCard.setOnClickListener(view -> {
                 homeHasInteracted = true;
                 if (!catalogReady) {
-                    Toast.makeText(this, "গানের তালিকা প্রস্তুত হচ্ছে…", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "গান সাজানো হচ্ছে…", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 renderVolume(volume);
@@ -764,7 +766,7 @@ public class MainActivity extends Activity {
             addSpace(body, 9);
         }
         addSpace(body, 10);
-        body.addView(label("দ্রুত প্রবেশ", 18, TEXT, true));
+        body.addView(label("আপনার সংগ্রহ", 18, TEXT, true));
         addSpace(body, 10);
         LinearLayout quick = new LinearLayout(this); quick.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout fav = quickTile("♡", "প্রিয় গান", favorites.size());
@@ -774,12 +776,12 @@ public class MainActivity extends Activity {
         fav.setOnClickListener(v -> {
             homeHasInteracted = true;
             if (catalogReady) renderSaved("favorites");
-            else Toast.makeText(this, "গানের তালিকা প্রস্তুত হচ্ছে…", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, "গান সাজানো হচ্ছে…", Toast.LENGTH_SHORT).show();
         });
         marks.setOnClickListener(v -> {
             homeHasInteracted = true;
             if (catalogReady) renderSaved("bookmarks");
-            else Toast.makeText(this, "গানের তালিকা প্রস্তুত হচ্ছে…", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, "গান সাজানো হচ্ছে…", Toast.LENGTH_SHORT).show();
         });
         body.addView(quick);
 
@@ -789,8 +791,8 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout updateInfo = new LinearLayout(this);
         updateInfo.setOrientation(LinearLayout.VERTICAL);
-        updateInfo.addView(label("অ্যাপ আপডেট", 15, TEXT, true));
-        updateInfo.addView(label("নতুন সংস্করণ খুঁজুন", 12, MUTED, false));
+        updateInfo.addView(label("নতুন সংস্করণ", 15, TEXT, true));
+        updateInfo.addView(label("আপডেট আছে কি না দেখুন", 12, MUTED, false));
         updateCard.addView(updateInfo, new LinearLayout.LayoutParams(0, -2, 1f));
         updateCard.addView(label("›", 24, GREEN, true));
         updateCard.setOnClickListener(v -> {
@@ -805,14 +807,14 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout backupInfo = new LinearLayout(this);
         backupInfo.setOrientation(LinearLayout.VERTICAL);
-        backupInfo.addView(label("ডেটা ব্যাকআপ ও পুনরুদ্ধার", 14, TEXT, true));
-        backupInfo.addView(label("প্রিয় গান, বুকমার্ক ও পড়ার অবস্থান", 11, MUTED, false));
+        backupInfo.addView(label("ব্যাকআপ ও ফিরিয়ে আনা", 14, TEXT, true));
+        backupInfo.addView(label("প্রিয় গান, বুকমার্ক ও পড়ার জায়গা", 11, MUTED, false));
         backupCard.addView(backupInfo, new LinearLayout.LayoutParams(0, -2, 1f));
         backupCard.addView(label("›", 24, GREEN, true));
         backupCard.setOnClickListener(v -> {
             homeHasInteracted = true;
             if (catalogReady) showUserDataBackupOptions();
-            else Toast.makeText(this, "গানের তালিকা প্রস্তুত হচ্ছে…", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, "গান সাজানো হচ্ছে…", Toast.LENGTH_SHORT).show();
         });
         body.addView(backupCard, matchWrap());
 
@@ -822,10 +824,10 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout feedbackInfo = new LinearLayout(this);
         feedbackInfo.setOrientation(LinearLayout.VERTICAL);
-        feedbackInfo.addView(label("সমস্যা জানান / মতামত দিন", 14, TEXT, true));
+        feedbackInfo.addView(label("সমস্যা বা মতামত জানান", 14, TEXT, true));
         int pendingReports = loadPendingFeedbackReports().length();
-        feedbackInfo.addView(label(pendingReports == 0 ? "সমস্যা, ধীরগতি বা পরামর্শ" :
-                bn(pendingReports) + "টি রিপোর্ট এই ফোনে রাখা আছে", 11, MUTED, false));
+        feedbackInfo.addView(label(pendingReports == 0 ? "আপনার কথা আমাদের জানান" :
+                bn(pendingReports) + "টি মতামত এই ফোনে রাখা আছে", 11, MUTED, false));
         feedbackCard.addView(feedbackInfo, new LinearLayout.LayoutParams(0, -2, 1f));
         feedbackCard.addView(label("›", 24, GREEN, true));
         feedbackCard.setOnClickListener(v -> renderFeedbackForm());
@@ -840,7 +842,7 @@ public class MainActivity extends Activity {
     private void renderCover() {
         currentScreen = "cover";
         homeHasInteracted = true;
-        mount("বইয়ের প্রচ্ছদ", "এশকে ছাদেক — ভান্ডারী গানের বই", true, true);
+        mount("বইয়ের প্রচ্ছদ", "এশকে ছাদেক — ভান্ডারী গানের বই", true, true);
         ScrollView scroll = pageScroll();
         LinearLayout body = (LinearLayout) scroll.getChildAt(0);
         body.setPadding(dp(20), dp(14), dp(20), dp(26));
@@ -857,23 +859,20 @@ public class MainActivity extends Activity {
         cover.setPadding(dp(22), dp(28), dp(22), dp(28));
 
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_book);
+        logo.setImageResource(R.drawable.logo_shrine);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("এশকে ছাদেক");
-        cover.addView(logo, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        cover.addView(logo, new LinearLayout.LayoutParams(dp(126), dp(148)));
         addSpace(cover, 14);
-        TextView kicker = label("আপনার গানের বই", 12, 0xFF9FC3B0, true);
-        kicker.setGravity(Gravity.CENTER);
-        cover.addView(kicker, matchWrap());
-        addSpace(cover, 6);
         TextView title = label("এশকে ছাদেক", 34, 0xFFFFFFFF, true);
         title.setGravity(Gravity.CENTER);
         cover.addView(title, matchWrap());
         addSpace(cover, 6);
-        TextView subtitle = label("(ভান্ডারী গানের বই)", 15, 0xFFCFE3D8, false);
+        TextView subtitle = label("ভান্ডারী গানের বই", 15, 0xFFCFE3D8, false);
         subtitle.setGravity(Gravity.CENTER);
         cover.addView(subtitle, matchWrap());
         addSpace(cover, 12);
-        TextView volumes = label("১ম খণ্ড  ·  ২য় খণ্ড  ·  ৩য় খণ্ড", 13, 0xFFE0EAE3, false);
+        TextView volumes = label("১ম খণ্ড  ·  ২য় খণ্ড  ·  ৩য় খণ্ড", 13, 0xFFE0EAE3, false);
         volumes.setGravity(Gravity.CENTER);
         cover.addView(volumes, matchWrap());
         addSpace(cover, 18);
@@ -883,20 +882,20 @@ public class MainActivity extends Activity {
         cover.addView(rule, new LinearLayout.LayoutParams(dp(56), dp(1)));
         addSpace(cover, 16);
 
-        TextView writerKicker = label("রচয়ীতা", 12, 0xFF9FC3B0, true);
+        TextView writerKicker = label("রচয়িতা", 12, 0xFF9FC3B0, true);
         writerKicker.setGravity(Gravity.CENTER);
         cover.addView(writerKicker, matchWrap());
         addSpace(cover, 6);
-        TextView writer = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)",
+        TextView writer = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)",
                 15, 0xFFFFFFFF, true);
         writer.setGravity(Gravity.CENTER);
         cover.addView(writer, matchWrap());
         addSpace(cover, 10);
-        TextView darbar = label("গাউছিয়া আহমদিয়া পোমরা দরবার শরীফ", 13, 0xFFCFE3D8, false);
+        TextView darbar = label("গাউছিয়া আহমদিয়া পোমরা দরবার শরীফ", 13, 0xFFCFE3D8, false);
         darbar.setGravity(Gravity.CENTER);
         cover.addView(darbar, matchWrap());
         addSpace(cover, 4);
-        TextView address = label("পোমরা, রাঙ্গুনিয়া, চট্টগ্রাম", 11, 0xFF9FC3B0, false);
+        TextView address = label("পোমরা, রাঙ্গুনিয়া, চট্টগ্রাম", 11, 0xFF9FC3B0, false);
         address.setGravity(Gravity.CENTER);
         cover.addView(address, matchWrap());
         body.addView(cover, matchWrap());
@@ -905,11 +904,11 @@ public class MainActivity extends Activity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         TextView about = navButton("লেখক সম্পর্কে");
-        TextView read = navButton("গান পড়ুন");
+        TextView read = navButton("গান পড়ুন");
         about.setOnClickListener(v -> renderAboutWriter());
         read.setOnClickListener(v -> {
             if (catalogReady) renderIndex();
-            else Toast.makeText(this, "গানের তালিকা প্রস্তুত হচ্ছে…", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, "গান সাজানো হচ্ছে…", Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams aboutParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
         LinearLayout.LayoutParams readParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
@@ -927,7 +926,7 @@ public class MainActivity extends Activity {
     private void renderAboutWriter() {
         currentScreen = "about";
         homeHasInteracted = true;
-        mount("লেখক সম্পর্কে", "রচয়ীতা — ভান্ডারী গানের বই", true, true);
+        mount("লেখক সম্পর্কে", "রচয়িতা — ভান্ডারী গানের বই", true, true);
         ScrollView scroll = pageScroll();
         LinearLayout body = (LinearLayout) scroll.getChildAt(0);
         body.setPadding(dp(18), dp(12), dp(18), dp(26));
@@ -942,16 +941,17 @@ public class MainActivity extends Activity {
         hero.setElevation(dp(3));
         hero.setPadding(dp(20), dp(22), dp(20), dp(22));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_book);
+        logo.setImageResource(R.drawable.logo_shrine);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("এশকে ছাদেক");
-        hero.addView(logo, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        hero.addView(logo, new LinearLayout.LayoutParams(dp(104), dp(122)));
         addSpace(hero, 10);
-        TextView name = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)",
+        TextView name = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)",
                 17, 0xFFFFFFFF, true);
         name.setGravity(Gravity.CENTER);
         hero.addView(name, matchWrap());
         addSpace(hero, 6);
-        TextView role = label("রচয়ীতা, এশকে ছাদেক — ১ম, ২য় ও ৩য় খণ্ড", 12, 0xFFCFE3D8, false);
+        TextView role = label("রচয়িতা, এশকে ছাদেক — ১ম, ২য় ও ৩য় খণ্ড", 12, 0xFFCFE3D8, false);
         role.setGravity(Gravity.CENTER);
         hero.addView(role, matchWrap());
         body.addView(hero, matchWrap());
@@ -961,21 +961,10 @@ public class MainActivity extends Activity {
         khanka.setPadding(dp(16), dp(14), dp(16), dp(14));
         khanka.addView(label("খানকা", 12, GREEN, true));
         addSpace(khanka, 5);
-        khanka.addView(label("গাউছিয়া আহমদিয়া পোমরা দরবার শরীফ", 15, TEXT, true));
+        khanka.addView(label("গাউছিয়া আহমদিয়া পোমরা দরবার শরীফ", 15, TEXT, true));
         addSpace(khanka, 4);
-        khanka.addView(label("গ্রাম ও ডাকঘর: পোমরা · থানা: রাঙ্গুনিয়া · জেলা: চট্টগ্রাম, বাংলাদেশ", 12, MUTED, false));
+        khanka.addView(label("পোমরা · রাঙ্গুনিয়া · চট্টগ্রাম, বাংলাদেশ", 12, MUTED, false));
         body.addView(khanka, matchWrap());
-        addSpace(body, 10);
-
-        LinearLayout tradition = cardColumn();
-        tradition.setPadding(dp(16), dp(14), dp(16), dp(16));
-        tradition.addView(label("ভাণ্ডারী গানের ধারা", 12, GREEN, true));
-        addSpace(tradition, 5);
-        TextView traditionText = label("ভাণ্ডারী গান চট্টগ্রামের মাইজভাণ্ডারী তরিকার আধ্যাত্মিক সাধনার ভাষা। আল্লাহ-রাসূলের প্রেম, মুর্শিদের প্রতি আনুগত্য, অন্তরের আকুলতা ও আত্মসমর্পণ — এই গানগুলোর প্রাণ। দরবার শরীফের মাহফিল ও ওরছে শত শত বছর ধরে মুখে মুখে ফিরে আসা এই গানের সংকলনই এশকে ছাদেক।",
-                14, TEXT, false);
-        traditionText.setLineSpacing(dp(2), 1f);
-        tradition.addView(traditionText, matchWrap());
-        body.addView(tradition, matchWrap());
         addSpace(body, 10);
 
         LinearLayout collection = cardColumn();
@@ -986,30 +975,29 @@ public class MainActivity extends Activity {
                 ? bn(songs.size()) + "টি গান — প্রথম খণ্ড " + bn(countInVolume(1))
                     + ", দ্বিতীয় খণ্ড " + bn(countInVolume(2))
                     + ", তৃতীয় খণ্ড " + bn(countInVolume(3))
-                : bn(583) + "টি গান — প্রথম খণ্ড " + bn(82)
-                    + ", দ্বিতীয় খণ্ড " + bn(285) + ", তৃতীয় খণ্ড " + bn(216);
+                : "গান সাজানো হচ্ছে…";
         collection.addView(label(counts, 14, TEXT, true));
         addSpace(collection, 4);
-        collection.addView(label("ছাপা বইয়ের গান-নম্বর ও ক্রম অক্ষুণ্ণ রাখা হয়েছে, যাতে ছাপা বইয়ের সঙ্গে মিলিয়ে পড়া যায়।", 12, MUTED, false));
+        collection.addView(label("গানের নম্বর ও সাজানো ছাপা বইয়ের মতোই রাখা হয়েছে, যাতে বই মিলিয়ে পড়া যায়।", 12, MUTED, false));
         body.addView(collection, matchWrap());
         addSpace(body, 14);
 
-        TextView seeCover = navButton("প্রচ্ছদটি দেখুন");
+        TextView seeCover = navButton("প্রচ্ছদ দেখুন");
         seeCover.setOnClickListener(v -> renderCover());
         body.addView(seeCover, matchHeight(48));
     }
 
     private void renderFeedbackForm() {
         currentScreen = "feedback";
-        mount("সমস্যা জানান / মতামত দিন", "আপনার অভিজ্ঞতা দিয়ে অ্যাপ উন্নত করুন", true, true);
+        mount("সমস্যা বা মতামত জানান", "আপনার কথা আমাদের জানান", true, true);
         ScrollView scroll = pageScroll();
         LinearLayout body = (LinearLayout) scroll.getChildAt(0);
         body.setPadding(dp(18), dp(8), dp(18), dp(24));
-        TextView explanation = label("রিপোর্ট এখন শুধু এই ফোনে সংরক্ষিত হবে; কোনো সার্ভারে পাঠানো হবে না। পরে শেয়ার করতে পারবেন।",
+        TextView explanation = label("আপনার লেখা এই ফোনেই থাকবে, কোথাও পাঠানো হবে না। চাইলে পরে নিজে শেয়ার করতে পারবেন।",
                 13, MUTED, false);
         body.addView(explanation, matchWrap());
         addSpace(body, 14);
-        body.addView(label("আপনি কী জানাতে চান?", 15, TEXT, true));
+        body.addView(label("কী জানাতে চান?", 15, TEXT, true));
         addSpace(body, 6);
         Spinner category = new Spinner(this);
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
@@ -1018,13 +1006,13 @@ public class MainActivity extends Activity {
         category.setAdapter(adapter);
         body.addView(category, matchHeight(50));
         addSpace(body, 12);
-        body.addView(label("সমস্যা বা পরামর্শটি লিখুন", 15, TEXT, true));
+        body.addView(label("সমস্যাটি বা পরামর্শটি লিখুন", 15, TEXT, true));
         addSpace(body, 6);
         EditText description = new EditText(this);
         description.setTextSize(15);
         description.setTextColor(TEXT);
         description.setHintTextColor(MUTED);
-        description.setHint("কী করতে চেয়েছিলেন, কী ঘটেছে, আর কী আশা করেছিলেন—সহজ করে লিখুন।");
+        description.setHint("কী করতে গিয়ে কী সমস্যা হয়েছে, আর আপনি কী চান—নিজের ভাষায় লিখুন।");
         description.setGravity(Gravity.TOP | Gravity.START);
         description.setMinLines(5);
         description.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -1040,17 +1028,17 @@ public class MainActivity extends Activity {
         includeDevice.setTextColor(TEXT);
         body.addView(includeDevice, matchWrap());
         CheckBox includeDiagnostics = new CheckBox(this);
-        includeDiagnostics.setText("সাম্প্রতিক পারফরম্যান্স ও ক্র্যাশ তথ্য যোগ করুন (ঐচ্ছিক)");
+        includeDiagnostics.setText("অ্যাপের সাম্প্রতিক গতি ও সমস্যার তথ্য যোগ করুন (ঐচ্ছিক)");
         includeDiagnostics.setTextColor(TEXT);
         body.addView(includeDiagnostics, matchWrap());
         addSpace(body, 4);
-        body.addView(label("মাইক্রোফোনের রেকর্ডিং, ব্যক্তিগত ফাইল বা পড়ার ইতিহাস যোগ হয় না। পারফরম্যান্স/ক্র্যাশ তথ্য শুধু আপনি বাছলে রিপোর্টে যুক্ত হয়।",
+        body.addView(label("মাইক্রোফোনের রেকর্ডিং, আপনার ফাইল বা পড়ার ইতিহাস কখনো যোগ হয় না। উপরের দুটি বেছে নিলে কেবল সেই তথ্যই যোগ হবে।",
                 12, MUTED, false), matchWrap());
         addSpace(body, 14);
-        TextView save = navButton("এই ফোনে রিপোর্ট রাখুন");
+        TextView save = navButton("এই ফোনে রাখুন");
         body.addView(save, matchHeight(50));
         addSpace(body, 8);
-        TextView pending = navButton("সংরক্ষিত রিপোর্ট দেখুন ("
+        TextView pending = navButton("সংরক্ষিত মতামত দেখুন ("
                 + bn(loadPendingFeedbackReports().length()) + ")");
         body.addView(pending, matchHeight(46));
         pending.setOnClickListener(v -> showPendingFeedbackReports());
@@ -1064,12 +1052,12 @@ public class MainActivity extends Activity {
                                    TextView pendingButton) {
         String message = description == null ? "" : description.trim();
         if (message.isEmpty()) {
-            Toast.makeText(this, "রিপোর্টে কী ঘটেছে তা লিখুন।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "কী ঘটেছে, একটু লিখুন।", Toast.LENGTH_LONG).show();
             return;
         }
         JSONArray queue = loadPendingFeedbackReports();
         if (queue.length() >= MAX_PENDING_FEEDBACK) {
-            Toast.makeText(this, "সংরক্ষিত রিপোর্টের সীমা পূর্ণ। পুরোনো রিপোর্ট শেয়ার করে জায়গা খালি করুন।",
+            Toast.makeText(this, "সংরক্ষিত মতামতের সীমা পূর্ণ। পুরোনোগুলো শেয়ার করে জায়গা খালি করুন।",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -1086,15 +1074,15 @@ public class MainActivity extends Activity {
             queue.put(report);
             prefs.edit().putString(FEEDBACK_OUTBOX_KEY, queue.toString()).apply();
         } catch (Exception error) {
-            Toast.makeText(this, "রিপোর্টটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+            Toast.makeText(this, "লেখাটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
                     Toast.LENGTH_LONG).show();
             Log.w("AshkeFeedback", "Could not save local report", error);
             return;
         }
-        pendingButton.setText("সংরক্ষিত রিপোর্ট দেখুন (" + bn(queue.length()) + ")");
+        pendingButton.setText("সংরক্ষিত মতামত দেখুন (" + bn(queue.length()) + ")");
         new AlertDialog.Builder(this)
-                .setTitle("রিপোর্ট ফোনে সংরক্ষিত")
-                .setMessage("এটি কোথাও পাঠানো হয়নি। চাইলে এখন শেয়ার করুন, অথবা পরে সংরক্ষিত রিপোর্ট থেকে খুলুন।")
+                .setTitle("মতামত এই ফোনে রাখা হয়েছে")
+                .setMessage("এটি কোথাও পাঠানো হয়নি। চাইলে এখন শেয়ার করুন, অথবা পরে সংরক্ষিত মতামত থেকে খুলুন।")
                 .setNeutralButton("শেয়ার করুন", (dialog, which) -> shareFeedbackReport(report))
                 .setPositiveButton("ঠিক আছে", null)
                 .show();
@@ -1172,22 +1160,22 @@ public class MainActivity extends Activity {
     private void showPendingFeedbackReports() {
         JSONArray queue = loadPendingFeedbackReports();
         if (queue.length() == 0) {
-            Toast.makeText(this, "এখনো কোনো রিপোর্ট সংরক্ষণ করা হয়নি।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "এখনো কোনো মতামত সংরক্ষণ করা হয়নি।", Toast.LENGTH_LONG).show();
             return;
         }
         String[] labels = new String[queue.length()];
         for (int i = 0; i < queue.length(); i++) {
             JSONObject report = queue.optJSONObject(i);
             if (report == null) {
-                labels[i] = "অসম্পূর্ণ রিপোর্ট";
+                labels[i] = "অসম্পূর্ণ লেখা";
                 continue;
             }
             String summary = report.optString("description", "").replace('\n', ' ').trim();
             if (summary.length() > 70) summary = summary.substring(0, 67) + "…";
-            labels[i] = report.optString("category", "রিপোর্ট") + "\n" + summary;
+            labels[i] = report.optString("category", "মতামত") + "\n" + summary;
         }
         new AlertDialog.Builder(this)
-                .setTitle("এই ফোনে রাখা রিপোর্ট")
+                .setTitle("এই ফোনে রাখা মতামত")
                 .setItems(labels, (dialog, index) -> {
                     JSONObject report = queue.optJSONObject(index);
                     if (report != null) showPendingFeedbackReport(report);
@@ -1203,13 +1191,13 @@ public class MainActivity extends Activity {
         }
         JSONArray diagnostics = report.optJSONArray("diagnostics");
         if (diagnostics != null && diagnostics.length() > 0) {
-            details.append("\n\nপারফরম্যান্স তথ্য:");
+            details.append("\n\nঅ্যাপের তথ্য:");
             for (int i = 0; i < diagnostics.length(); i++) {
                 details.append("\n• ").append(diagnostics.optString(i, ""));
             }
         }
         new AlertDialog.Builder(this)
-                .setTitle(report.optString("category", "রিপোর্ট"))
+                .setTitle(report.optString("category", "মতামত"))
                 .setMessage(details.toString())
                 .setNeutralButton("শেয়ার করুন", (dialog, which) -> shareFeedbackReport(report))
                 .setNegativeButton("মুছুন", (dialog, which) -> confirmDeleteFeedbackReport(report))
@@ -1219,8 +1207,8 @@ public class MainActivity extends Activity {
 
     private void confirmDeleteFeedbackReport(JSONObject report) {
         new AlertDialog.Builder(this)
-                .setTitle("সংরক্ষিত রিপোর্ট মুছবেন?")
-                .setMessage("মুছে দিলে এই রিপোর্ট ফোন থেকে সরানো হবে।")
+                .setTitle("সংরক্ষিত মতামত মুছবেন?")
+                .setMessage("মুছে দিলে এটি ফোন থেকে সরে যাবে।")
                 .setNegativeButton("রাখুন", null)
                 .setPositiveButton("মুছুন", (dialog, which) -> {
                     String id = report.optString("id", "");
@@ -1231,7 +1219,7 @@ public class MainActivity extends Activity {
                         if (item != null && !id.equals(item.optString("id", ""))) remaining.put(item);
                     }
                     prefs.edit().putString(FEEDBACK_OUTBOX_KEY, remaining.toString()).apply();
-                    Toast.makeText(this, "রিপোর্টটি মুছে ফেলা হয়েছে।", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "মতামতটি মুছে ফেলা হয়েছে।", Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -1240,26 +1228,26 @@ public class MainActivity extends Activity {
         try {
             Intent share = new Intent(Intent.ACTION_SEND);
             share.setType("text/plain");
-            share.putExtra(Intent.EXTRA_SUBJECT, "এশকে ছাদেক অ্যাপের রিপোর্ট: "
+            share.putExtra(Intent.EXTRA_SUBJECT, "এশকে ছাদেক — মতামত: "
                     + report.optString("category", "মতামত"));
             share.putExtra(Intent.EXTRA_TEXT, formatFeedbackReport(report));
-            startActivity(Intent.createChooser(share, "রিপোর্টটি কোথায় শেয়ার করবেন?"));
+            startActivity(Intent.createChooser(share, "মতামতটি কোথায় শেয়ার করবেন?"));
         } catch (Exception error) {
-            Toast.makeText(this, "শেয়ার করার অ্যাপ পাওয়া যায়নি। রিপোর্টটি এই ফোনে রাখা আছে।",
+            Toast.makeText(this, "শেয়ার করার অ্যাপ পাওয়া যায়নি। লেখাটি এই ফোনে রাখা আছে।",
                     Toast.LENGTH_LONG).show();
         }
     }
 
     private String formatFeedbackReport(JSONObject report) {
-        StringBuilder text = new StringBuilder("এশকে ছাদেক অ্যাপের রিপোর্ট\n")
+        StringBuilder text = new StringBuilder("এশকে ছাদেক — মতামত\n")
                 .append("ধরন: ").append(report.optString("category", ""))
-                .append("\nবিবরণ: ").append(report.optString("description", ""));
+                .append("\nবিস্তারিত: ").append(report.optString("description", ""));
         if (report.has("deviceDetails")) {
             text.append("\n\nঅ্যাপ ও ফোন: ").append(report.optString("deviceDetails", ""));
         }
         JSONArray diagnostics = report.optJSONArray("diagnostics");
         if (diagnostics != null && diagnostics.length() > 0) {
-            text.append("\n\nঐচ্ছিক পারফরম্যান্স তথ্য:");
+            text.append("\n\nঐচ্ছিক অ্যাপের তথ্য:");
             for (int i = 0; i < diagnostics.length(); i++) {
                 text.append("\n- ").append(diagnostics.optString(i, ""));
             }
@@ -1269,10 +1257,10 @@ public class MainActivity extends Activity {
 
     private void showUserDataBackupOptions() {
         new AlertDialog.Builder(this)
-                .setTitle("ডেটা ব্যাকআপ ও পুনরুদ্ধার")
-                .setMessage("অ্যাপ বদলানো বা নতুন করে ইনস্টল করার আগে প্রিয় গান, বুকমার্ক, সাম্প্রতিক গান এবং পড়ার অবস্থান JSON ফাইলে সংরক্ষণ করুন।")
+                .setTitle("ব্যাকআপ ও ফিরিয়ে আনা")
+                .setMessage("অ্যাপ বদলানো বা নতুন করে ইনস্টল করার আগে প্রিয় গান, বুকমার্ক, সাম্প্রতিক গান আর পড়ার জায়গা একটি ফাইলে সংরক্ষণ করে রাখুন।")
                 .setPositiveButton("ব্যাকআপ তৈরি", (d, which) -> requestUserDataExport())
-                .setNeutralButton("ব্যাকআপ পুনরুদ্ধার", (d, which) -> requestUserDataImport())
+                .setNeutralButton("ব্যাকআপ ফিরিয়ে আনুন", (d, which) -> requestUserDataImport())
                 .setNegativeButton("বন্ধ", null)
                 .show();
     }
@@ -1285,7 +1273,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST_EXPORT_USER_DATA);
         } catch (Exception error) {
-            Toast.makeText(this, "ফাইল সংরক্ষণের জায়গা খোলা যায়নি।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "ফাইল রাখার জায়গা খোলা যায়নি।", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1373,7 +1361,7 @@ public class MainActivity extends Activity {
             int count;
             while ((count = input.read(buffer)) != -1) {
                 if (bytes.size() + count > 256 * 1024) {
-                    throw new IllegalStateException("ব্যাকআপ ফাইলটি অস্বাভাবিক বড়।");
+                    throw new IllegalStateException("ব্যাকআপ ফাইলটি খুব বড়।");
                 }
                 bytes.write(buffer, 0, count);
             }
@@ -1383,7 +1371,7 @@ public class MainActivity extends Activity {
         if (!USER_DATA_BACKUP_FORMAT.equals(backup.optString("format"))
                 || backup.optInt("schemaVersion", -1) != 1
                 || !getPackageName().equals(backup.optString("packageName"))) {
-            throw new IllegalArgumentException("এটি এশকে ছাদেকের সমর্থিত ব্যাকআপ ফাইল নয়।");
+            throw new IllegalArgumentException("এটি এশকে ছাদেকের ব্যাকআপ ফাইল নয়।");
         }
 
         Set<String> importedFavorites = validBackupSongIds(backup.optJSONArray("favorites"));
@@ -1435,7 +1423,7 @@ public class MainActivity extends Activity {
                 // MIUI's own installer may take minutes on old phones before
                 // returning; close the loop so the wait clearly ended.
                 Toast.makeText(this,
-                        "নতুন সংস্করণ ইনস্টল হয়েছে — অ্যাপটি আবার খুললে নতুন সংস্করণ দেখা যাবে।",
+                        "নতুন সংস্করণ ইনস্টল হয়েছে — অ্যাপটি আবার খুললে নতুন সংস্করণ দেখা যাবে।",
                         Toast.LENGTH_LONG).show();
             }
             return;
@@ -1445,24 +1433,24 @@ public class MainActivity extends Activity {
         try {
             if (requestCode == REQUEST_EXPORT_USER_DATA) {
                 writeUserDataBackup(uri);
-                Toast.makeText(this, "আপনার ডেটার ব্যাকআপ সংরক্ষণ করা হয়েছে।",
+                Toast.makeText(this, "আপনার পছন্দ ও পড়ার জায়গার ব্যাকআপ সংরক্ষণ করা হয়েছে।",
                         Toast.LENGTH_LONG).show();
             } else if (requestCode == REQUEST_IMPORT_USER_DATA) {
                 restoreUserDataBackup(uri);
-                Toast.makeText(this, "প্রিয় গান, বুকমার্ক ও পড়ার অবস্থান পুনরুদ্ধার হয়েছে।",
+                Toast.makeText(this, "প্রিয় গান, বুকমার্ক ও পড়ার জায়গা ফিরিয়ে আনা হয়েছে।",
                         Toast.LENGTH_LONG).show();
                 renderHome();
             }
         } catch (Exception error) {
             String message = error.getMessage();
-            Toast.makeText(this, message == null ? "ব্যাকআপ প্রক্রিয়া সম্পন্ন হয়নি।" : message,
+            Toast.makeText(this, message == null ? "ব্যাকআপ সম্পন্ন হয়নি।" : message,
                     Toast.LENGTH_LONG).show();
         }
     }
 
     private void checkForAppUpdates(boolean userInitiated) {
         if (userInitiated) {
-            Toast.makeText(this, "নতুন সংস্করণ খোঁজা হচ্ছে…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "নতুন সংস্করণ দেখা হচ্ছে…", Toast.LENGTH_SHORT).show();
         }
         AppUpdater.checkForUpdates(this, new AppUpdater.CheckCallback() {
             @Override public void onUpdateAvailable(AppUpdater.UpdateInfo update) {
@@ -1481,7 +1469,7 @@ public class MainActivity extends Activity {
             @Override public void onNoUpdate() {
                 prefs.edit().putLong("last_update_check_ms", System.currentTimeMillis()).apply();
                 if (userInitiated) {
-                    Toast.makeText(MainActivity.this, "আপনার অ্যাপটি সর্বশেষ সংস্করণে আছে।",
+                    Toast.makeText(MainActivity.this, "আপনার অ্যাপ এখন সর্বশেষ সংস্করণে আছে।",
                             Toast.LENGTH_LONG).show();
                 }
             }
@@ -1515,14 +1503,14 @@ public class MainActivity extends Activity {
                 open, PendingIntent.FLAG_UPDATE_CURRENT);
 
         String title = "এশকে ছাদেক — নতুন সংস্করণ";
-        String text = "সংস্করণ " + update.versionName
-                + " পাওয়া গেছে। ডাউনলোড ও ইনস্টল করতে ট্যাপ করুন।";
+        String text = "নতুন সংস্করণ " + update.versionName
+                + " এসেছে। ডাউনলোড ও ইনস্টল করতে ট্যাপ করুন।";
         Notification notification;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
                     UPDATE_NOTIFICATION_CHANNEL, "অ্যাপ আপডেট",
                     NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setDescription("নতুন সংস্করণের ঘোষণা");
+            channel.setDescription("নতুন সংস্করণের খবর");
             manager.createNotificationChannel(channel);
             notification = new Notification.Builder(context, UPDATE_NOTIFICATION_CHANNEL)
                     .setSmallIcon(R.drawable.ic_book_glyph).setColor(GREEN_DARK)
@@ -1542,11 +1530,11 @@ public class MainActivity extends Activity {
 
     private void showUpdateCheckUnavailable(String reason) {
         new AlertDialog.Builder(this)
-                .setTitle("আপডেট পরীক্ষা করা যাচ্ছে না")
+                .setTitle("আপডেট দেখা যাচ্ছে না")
                 .setMessage((reason == null || reason.trim().isEmpty()
-                        ? "কারণ জানা যায়নি।" : reason.trim())
-                        + "\n\nইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন। "
-                        + "আপনার গান পড়া ও অন্যান্য অফলাইন সুবিধা ব্যবহার করতে পারবেন।")
+                        ? "কারণ জানা যায়নি।" : reason.trim())
+                        + "\n\nইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন। "
+                        + "গান পড়া ও বাকি কাজ অফলাইনেই চলবে।")
                 .setPositiveButton("আবার চেষ্টা করুন", (dialog, which) -> checkForAppUpdates(true))
                 .setNegativeButton("ঠিক আছে", null)
                 .show();
@@ -1554,27 +1542,27 @@ public class MainActivity extends Activity {
 
     private void showUpdateAvailable(AppUpdater.UpdateInfo update) {
         StringBuilder message = new StringBuilder();
-        message.append("সংস্করণ ").append(update.versionName).append(" পাওয়া গেছে।");
+        message.append("সংস্করণ ").append(update.versionName).append(" এসেছে।");
         if (!update.releaseNotes.trim().isEmpty()) {
             message.append("\n\n").append(update.releaseNotes.trim());
         }
         if (update.requiresMigration) {
-            message.append("\n\nএটি বর্তমান ইনস্টল করা অ্যাপের সাইনিং সার্টিফিকেটে সই করা নয়। "
-                    + "একবারের মাইগ্রেশন প্রয়োজন; পুরোনো অ্যাপ আনইনস্টল করলে স্থানীয় প্রিয় গান ও বুকমার্ক মুছে যেতে পারে।");
+            message.append("\n\nএই সংস্করণটি আগের অ্যাপের মতো একই কী দিয়ে সই করা নয়, তাই সরাসরি আপডেট হবে না। "
+                    + "একবার নতুন করে ইনস্টল করতে হবে। আগে ব্যাকআপ না নিলে প্রিয় গান ও বুকমার্ক মুছে যেতে পারে।");
         } else {
-            message.append("\n\nAPK যাচাই করে Android-এর ইনস্টল নিশ্চিতকরণে আপডেট হবে। "
-                    + "পুরোনো ফোনে ইনস্টলে কয়েক মিনিট লাগতে পারে — Android-এর ইনস্টলার নিজেই অগ্রগতি দেখায়। "
-                    + "একই সাইনিং কী থাকলে আপনার প্রিয় গান ও বুকমার্ক থাকবে।");
+            message.append("\n\nডাউনলোড শেষ হলে Android নিজেই ইনস্টল করার অনুমতি চাইবে। "
+                    + "পুরোনো ফোনে কয়েক মিনিট লাগতে পারে। "
+                    + "আগের অ্যাপের ওপরই ইনস্টল হবে, তাই প্রিয় গান ও বুকমার্ক থাকবে।");
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle("নতুন আপডেট")
+                .setTitle("নতুন সংস্করণ")
                 .setMessage(message.toString())
                 .setNegativeButton("পরে", (d, which) ->
                         prefs.edit().putLong("dismissed_update_version", update.versionCode).apply());
         if (update.requiresMigration) {
-            builder.setNeutralButton("ডেটা ব্যাকআপ", (d, which) -> requestUserDataExport());
-            builder.setPositiveButton("রিলিজ পেজ খুলুন", (d, which) -> openUpdateReleasePage(update));
+            builder.setNeutralButton("ব্যাকআপ", (d, which) -> requestUserDataExport());
+            builder.setPositiveButton("ডাউনলোডের পাতা খুলুন", (d, which) -> openUpdateReleasePage(update));
         } else {
             builder.setPositiveButton("ডাউনলোড ও ইনস্টল", (d, which) ->
                     AppUpdater.downloadAndInstall(MainActivity.this, update,
@@ -1584,14 +1572,14 @@ public class MainActivity extends Activity {
                 }
                 @Override public void onPermissionRequired() {
                     Toast.makeText(MainActivity.this,
-                            "Android সেটিংসে এই উৎস থেকে অ্যাপ ইনস্টল করার অনুমতি দিন; ফিরে এলে আপডেট শুরু হবে।",
+                            "Android সেটিংসে এই অ্যাপটি ইনস্টল করার অনুমতি দিন; ফিরে এলে ডাউনলোড শুরু হবে।",
                             Toast.LENGTH_LONG).show();
                 }
                 @Override public void onMigrationRequired(String reason) {
                     new AlertDialog.Builder(MainActivity.this)
-                            .setTitle("একবার নতুন করে ইনস্টল প্রয়োজন")
-                            .setMessage(reason + "\n\nরিলিজ পেজ থেকে মাইগ্রেশন APK ইনস্টল করুন।")
-                            .setPositiveButton("রিলিজ পেজ", (ignored, button) -> openUpdateReleasePage(update))
+                            .setTitle("একবার নতুন করে ইনস্টল করতে হবে")
+                            .setMessage(reason + "\n\nডাউনলোডের পাতা থেকে নতুন APK ইনস্টল করুন।")
+                            .setPositiveButton("ডাউনলোডের পাতা", (ignored, button) -> openUpdateReleasePage(update))
                             .setNegativeButton("এখন নয়", null)
                             .show();
                 }
@@ -1614,7 +1602,7 @@ public class MainActivity extends Activity {
             }
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception error) {
-            Toast.makeText(this, "রিলিজ পেজ খোলা যায়নি।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "ডাউনলোডের পাতা খোলা যায়নি।", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1634,7 +1622,7 @@ public class MainActivity extends Activity {
 
     private void renderIndex() {
         currentScreen = "index";
-        mount("গানের সূচী", "খণ্ড বেছে নিয়ে গান পড়ুন", false, true);
+        mount("গানের সূচি", "খণ্ড বেছে নিয়ে গান পড়ুন", false, true);
         ScrollView scroll=pageScroll(); LinearLayout body=(LinearLayout)scroll.getChildAt(0); body.setPadding(dp(18),dp(6),dp(18),dp(72));
         EditText search=searchField("সব খণ্ডে গান খুঁজুন"); body.addView(searchInputRow(search),matchWrap()); activeSearch=search; addSpace(body,10);
         LinearLayout results=new LinearLayout(this); results.setOrientation(LinearLayout.VERTICAL); body.addView(results);
@@ -1645,13 +1633,13 @@ public class MainActivity extends Activity {
     private void renderSaved(String type) {
         currentScreen = type;
         boolean isFav = type.equals("favorites");
-        mount(isFav ? "প্রিয় গান" : "বুকমার্ক", isFav ? favorites.size()+"টি সংরক্ষিত গান" : bookmarks.size()+"টি বুকমার্ক", true, true);
+        mount(isFav ? "প্রিয় গান" : "বুকমার্ক", isFav ? favorites.size()+"টি গান" : bookmarks.size()+"টি বুকমার্ক", true, true);
         ScrollView scroll=pageScroll(); LinearLayout body=(LinearLayout)scroll.getChildAt(0); body.setPadding(dp(18),dp(6),dp(18),dp(72));
         Set<String> ids=isFav?favorites:bookmarks;
         if(ids.isEmpty()) {
-            TextView empty=label(isFav?"এখনো কোনো প্রিয় গান যোগ করা হয়নি।":"এখনো কোনো বুকমার্ক নেই।",15,MUTED,false);
+            TextView empty=label(isFav?"এখনো কোনো গান প্রিয় তালিকায় নেই।":"এখনো কোনো বুকমার্ক নেই।",15,MUTED,false);
             empty.setGravity(Gravity.CENTER); empty.setPadding(0,dp(50),0,dp(30)); body.addView(empty,matchWrap());
-            TextView hint=label(isFav?"গান পড়ার সময় ♡ চাপলে এখানে পাবেন।":"গান পড়ার সময় বুকমার্ক চিহ্ন চাপলে এখানে পাবেন।",13,MUTED,false); hint.setGravity(Gravity.CENTER); body.addView(hint,matchWrap());
+            TextView hint=label(isFav?"পড়ার সময় ♡ চাপলে গানটি এখানে জমা হবে।":"পড়ার সময় বুকমার্ক চিহ্ন চাপলে গানটি এখানে জমা হবে।",13,MUTED,false); hint.setGravity(Gravity.CENTER); body.addView(hint,matchWrap());
             return;
         }
         List<Song> ordered=new ArrayList<>();
@@ -1682,7 +1670,7 @@ public class MainActivity extends Activity {
             matches.add(direct);
         } else {
             if (!q.isEmpty() && !searchIndexReady) {
-                TextView preparing = label("গানের খোঁজ প্রস্তুত হচ্ছে…", 14, MUTED, false);
+                TextView preparing = label("গান খোঁজার ব্যবস্থা তৈরি হচ্ছে…", 14, MUTED, false);
                 preparing.setPadding(dp(6), dp(18), dp(6), dp(18));
                 target.addView(preparing);
                 return;
@@ -1711,7 +1699,7 @@ public class MainActivity extends Activity {
             target.addView(none);
             return;
         }
-        TextView count = label(matches.size() + "টি সম্ভাব্য গান পাওয়া গেছে", 11, MUTED, false);
+        TextView count = label(matches.size() + "টি গান পাওয়া গেছে", 11, MUTED, false);
         count.setPadding(dp(4), dp(5), dp(4), dp(6));
         target.addView(count);
         int firstBatch = Math.min(matches.size(), SONG_BATCH_SIZE);
@@ -1719,7 +1707,7 @@ public class MainActivity extends Activity {
         if (firstBatch < matches.size()) addMoreResults(target, matches, firstBatch);
     }
 
-    /** Reuses a compact catalogue index instead of normalizing all 583 lyric corpora per keystroke. */
+    /** Reuses a compact catalogue index instead of normalizing every lyric corpus per keystroke. */
     private void buildSearchIndex() {
         searchIndex.clear();
         for (Song song : songs) {
@@ -1777,7 +1765,7 @@ public class MainActivity extends Activity {
     }
 
     private void addMoreResults(LinearLayout parent, List<Song> matches, int from) {
-        TextView more = navButton("আরও গান দেখুন  ↓");
+        TextView more = navButton("আরও গান দেখুন ↓");
         more.setPadding(dp(12), dp(10), dp(12), dp(10));
         parent.addView(more, matchWrap());
         addSpace(parent, 8);
@@ -2045,7 +2033,7 @@ public class MainActivity extends Activity {
         nextButton.setOnClickListener(v -> { if (next != null) scrollToReaderSong(next); });
         paper.addView(navigation);
 
-        TextView scrollHint = label("নিচে স্ক্রল করলে পরের গান পড়তে পারবেন", 11, MUTED, false);
+        TextView scrollHint = label("নিচে স্ক্রল করলে পরের গান পড়া যাবে।", 11, MUTED, false);
         scrollHint.setGravity(Gravity.CENTER);
         scrollHint.setPadding(0, dp(12), 0, 0);
         paper.addView(scrollHint, matchWrap());
@@ -2210,12 +2198,12 @@ public class MainActivity extends Activity {
         resultScroll.addView(results);
         content.addView(resultScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         activeSearch = search;
-        results.addView(label("গানের নাম বা গানের একটি লাইন লিখুন, অথবা মাইক্রোফোনে বলুন।",
+        results.addView(label("গানের নাম বা একটি লাইন লিখুন, অথবা মাইক চেপে বলুন।",
                 13, MUTED, false));
         search.addTextChangedListener(watcher(query -> {
             if (query.trim().isEmpty()) {
                 results.removeAllViews();
-                results.addView(label("গানের নাম বা গানের একটি লাইন লিখুন, অথবা মাইক্রোফোনে বলুন।",
+                results.addView(label("গানের নাম বা একটি লাইন লিখুন, অথবা মাইক চেপে বলুন।",
                         13, MUTED, false));
             } else {
                 renderSearchResults(results, query, 0);
@@ -2283,11 +2271,11 @@ public class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(Icons.get(this, R.drawable.ic_mic, GREEN));
         content.addView(icon, new LinearLayout.LayoutParams(-1, -2));
-        voiceStatus = label("বাংলা অফলাইন মডেল চালু হচ্ছে…", 15, TEXT, true);
+        voiceStatus = label("ভয়েস সার্চ প্রস্তুত হচ্ছে…", 15, TEXT, true);
         voiceStatus.setGravity(Gravity.CENTER);
         voiceStatus.setPadding(0, dp(12), 0, dp(8));
         content.addView(voiceStatus, matchWrap());
-        TextView hint = label("প্রস্তুত হলে নিজে থেকেই শুনবে। গানের একটি লাইন বলুন—সম্ভাব্য গান দেখা গেলে সেটিতে ছুঁয়ে খুলুন।",
+        TextView hint = label("প্রস্তুত হলে মাইক নিজেই শুনবে। গানের একটি লাইন বলুন; সম্ভাব্য গান দেখালে সেটিতে চাপ দিয়ে খুলুন।",
                 13, MUTED, false);
         hint.setGravity(Gravity.CENTER);
         content.addView(hint, matchWrap());
@@ -2315,7 +2303,7 @@ public class MainActivity extends Activity {
         action.setEnabled(false);
         action.setOnClickListener(v -> {
             if (!voiceServiceStarted) return;
-            voiceStatus.setText("শোনা শেষ করে গান খোঁজা হচ্ছে…");
+            voiceStatus.setText("শোনা শেষ, গান খোঁজা হচ্ছে…");
             action.setText("খুঁজছি…");
             action.setEnabled(false);
             sendVoiceServiceCommand(VoiceRecognitionService.ACTION_FINISH);
@@ -2376,7 +2364,7 @@ public class MainActivity extends Activity {
                         && voiceDialog != null && !voiceSessionCompleted) {
                     finishVoiceDialog();
                     Toast.makeText(MainActivity.this,
-                            "ভয়েস প্রসেসটি বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।",
+                            "ভয়েস সার্চ বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।",
                             Toast.LENGTH_LONG).show();
                 }
             }
@@ -2422,7 +2410,7 @@ public class MainActivity extends Activity {
                     }
                     finishVoiceDialog();
                     Toast.makeText(MainActivity.this,
-                            "ভয়েস প্রসেস অপ্রত্যাশিতভাবে বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।",
+                            "ভয়েস সার্চ হঠাৎ বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।",
                             Toast.LENGTH_LONG).show();
                 }
                 @Override public void onBindingDied(ComponentName name) {
@@ -2435,11 +2423,11 @@ public class MainActivity extends Activity {
             voiceServiceBound = bindService(startIntent, voiceServiceConnection, Context.BIND_AUTO_CREATE);
             if (!voiceServiceBound) {
                 sendVoiceServiceCommand(VoiceRecognitionService.ACTION_CANCEL);
-                throw new IllegalStateException("ভয়েস সার্ভিসে সংযোগ করা যায়নি।");
+                throw new IllegalStateException("ভয়েস সার্চে সংযোগ করা যায়নি।");
             }
         } catch (Exception error) {
             finishVoiceDialog();
-            Toast.makeText(this, "অফলাইন ভয়েস সার্ভিস চালু করা যায়নি।",
+            Toast.makeText(this, "ভয়েস সার্চ চালু করা যায়নি।",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -2455,7 +2443,7 @@ public class MainActivity extends Activity {
             voiceModelServiceActive = true;
         } catch (Exception error) {
             finishVoiceDialog();
-            Toast.makeText(this, "ভয়েস সার্ভিস পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।",
+            Toast.makeText(this, "ভয়েস সার্চ পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -2579,7 +2567,7 @@ public class MainActivity extends Activity {
 
         /**
      * Shows the strongest three live catalogue candidates while recognition
-     * continues. Scoring (583-song strict pass, sketch prefilter and the
+     * continues. Scoring (catalogue-wide strict pass, sketch prefilter and the
      * alignment stage) runs on a worker thread; the UI thread only applies
      * finished results, so the transcript preview never fights the decoder.
      */
@@ -2590,7 +2578,7 @@ public class MainActivity extends Activity {
         latestVoiceTranscript = query;
         if (!searchIndexReady) {
             if (voiceCandidates.getChildCount() == 0) {
-                voiceCandidates.addView(label("গানের খোঁজ প্রস্তুত হচ্ছে…", 12, MUTED, false));
+                voiceCandidates.addView(label("গান খোঁজার ব্যবস্থা তৈরি হচ্ছে…", 12, MUTED, false));
             }
             return;
         }
@@ -2686,10 +2674,10 @@ public class MainActivity extends Activity {
         });
         voiceCandidates.removeAllViews();
         if (matches.isEmpty()) {
-            voiceCandidates.addView(label("এখনো নিশ্চিত মিল পাওয়া যায়নি — শুনছি…", 12, MUTED, false));
+            voiceCandidates.addView(label("এখনো মিল পাচ্ছি না — শুনছি…", 12, MUTED, false));
             return;
         }
-        voiceCandidates.addView(label("সম্ভাব্য গান · শোনা চলছে", 12, GREEN, true));
+        voiceCandidates.addView(label("সম্ভাব্য গান", 12, GREEN, true));
         for (int i = 0; i < Math.min(3, matches.size()); i++) {
             VoiceCandidate candidate = matches.get(i);
             Song song = candidate.song;
@@ -2739,7 +2727,7 @@ public class MainActivity extends Activity {
 
     private void handleVoiceSearchResult(EditText target, String phrase) {
         if (phrase == null || phrase.trim().isEmpty()) {
-            Toast.makeText(this, "কোনো কথা শনাক্ত হয়নি। আবার বলুন অথবা লিখে খুঁজুন।",
+            Toast.makeText(this, "কিছু শোনা যায়নি। আবার বলুন, অথবা লিখে খুঁজুন।",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -2819,8 +2807,8 @@ public class MainActivity extends Activity {
     private Song resolveDirectJump(String query,int defaultVolume){
         String q=query==null?"":query.toLowerCase(Locale.ROOT);
         int vol=defaultVolume>0?defaultVolume:1;
-        if(q.contains("তৃতীয়")||q.contains("তৃতীয়")||q.contains("তৃতীয় খণ্ড")||q.contains("৩য় খণ্ড")||q.contains("তিন নম্বর খণ্ড")||q.contains("thirdvolume")||q.contains("3rdvolume")||q.contains("volume3"))vol=3;
-        else if(q.contains("দ্বিতীয়")||q.contains("দ্বিতীয়")||q.contains("২য় খণ্ড")||q.contains("দুই নম্বর খণ্ড")||q.contains("secondvolume")||q.contains("2ndvolume")||q.contains("volume2"))vol=2;
+        if(q.contains("তৃতীয়")||q.contains("তৃতীয়")||q.contains("তৃতীয় খণ্ড")||q.contains("৩য় খণ্ড")||q.contains("তিন নম্বর খণ্ড")||q.contains("thirdvolume")||q.contains("3rdvolume")||q.contains("volume3"))vol=3;
+        else if(q.contains("দ্বিতীয়")||q.contains("দ্বিতীয়")||q.contains("২য় খণ্ড")||q.contains("দুই নম্বর খণ্ড")||q.contains("secondvolume")||q.contains("2ndvolume")||q.contains("volume2"))vol=2;
         else if(q.contains("প্রথম")||q.contains("১ম খণ্ড")||q.contains("এক নম্বর খণ্ড")||q.contains("firstvolume")||q.contains("1stvolume")||q.contains("volume1"))vol=1;
         int number=-1;
         Matcher matcher=Pattern.compile("([০-৯0-9]{1,3})").matcher(q);
@@ -2829,7 +2817,7 @@ public class MainActivity extends Activity {
         if(foundNumbers.size()>=2 && defaultVolume==0) { vol=foundNumbers.get(0); number=foundNumbers.get(1); }
         else if(!foundNumbers.isEmpty()) number=foundNumbers.get(foundNumbers.size()-1);
         if(number<1){
-            String[][] words={{"এক","১"},{"দুই","২"},{"তিন","৩"},{"চার","৪"},{"পাঁচ","৫"},{"ছয়","৬"},{"ছয়","৬"},{"সাত","৭"},{"আট","৮"},{"নয়","৯"},{"নয়","৯"},{"দশ","১০"},{"এগারো","১১"},{"বারো","১২"},{"তেরো","১৩"},{"চৌদ্দ","১৪"},{"পনেরো","১৫"},{"ষোল","১৬"},{"সতেরো","১৭"},{"আঠারো","১৮"},{"উনিশ","১৯"},{"বিশ","২০"},{"ত্রিশ","৩০"},{"চল্লিশ","৪০"},{"পঞ্চাশ","৫০"},{"ষাট","৬০"},{"সত্তর","৭০"},{"আশি","৮০"},{"নব্বই","৯০"},{"একশ","১০০"},{"একশত","১০০"}};
+            String[][] words={{"এক","১"},{"দুই","২"},{"তিন","৩"},{"চার","৪"},{"পাঁচ","৫"},{"ছয়","৬"},{"ছয়","৬"},{"সাত","৭"},{"আট","৮"},{"নয়","৯"},{"নয়","৯"},{"দশ","১০"},{"এগারো","১১"},{"বারো","১২"},{"তেরো","১৩"},{"চৌদ্দ","১৪"},{"পনেরো","১৫"},{"ষোল","১৬"},{"সতেরো","১৭"},{"আঠারো","১৮"},{"উনিশ","১৯"},{"বিশ","২০"},{"ত্রিশ","৩০"},{"চল্লিশ","৪০"},{"পঞ্চাশ","৫০"},{"ষাট","৬০"},{"সত্তর","৭০"},{"আশি","৮০"},{"নব্বই","৯০"},{"একশ","১০০"},{"একশত","১০০"}};
             for(String[] pair:words){if(q.contains(pair[0])&&(q.contains("নম্বর")||q.contains("গান")||q.contains("খণ্ড"))){number=Integer.parseInt(digitsToAscii(pair[1]));break;}}
         }
         if(number>=1){Song song=byPosition(vol,number);if(song!=null)return song;}
@@ -2858,9 +2846,9 @@ public class MainActivity extends Activity {
     private ScrollView pageScroll(){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setClipToPadding(false);page.addView(scroll,new LinearLayout.LayoutParams(-1,-1));LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);return scroll;}
     private LinearLayout bottomNav(){
         LinearLayout bar=new LinearLayout(this);bar.setBackgroundColor(SURFACE);bar.setGravity(Gravity.CENTER);bar.setOrientation(LinearLayout.HORIZONTAL);bar.setPadding(dp(4),dp(6),dp(4),dp(6));
-        String[] labels={"হোম","সূচী","প্রিয়","বুকমার্ক"};String[] screens={"home","index","favorites","bookmarks"};
+        String[] labels={"হোম","সূচি","প্রিয়","বুকমার্ক"};String[] screens={"home","index","favorites","bookmarks"};
         int[] navIcons={R.drawable.ic_home,R.drawable.ic_index,R.drawable.ic_heart_outline,R.drawable.ic_bookmark_outline};
-        for(int i=0;i<labels.length;i++){final String screen=screens[i];boolean active=screen.equals(currentScreen);LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);item.setGravity(Gravity.CENTER);ImageView itemIcon=new ImageView(this);itemIcon.setImageDrawable(Icons.get(this,navIcons[i],active?GREEN:MUTED));item.addView(itemIcon,new LinearLayout.LayoutParams(dp(22),dp(22)));addSpace(item,3);TextView itemLabel=label(labels[i],11,active?GREEN:MUTED,active);itemLabel.setGravity(Gravity.CENTER);item.addView(itemLabel,new LinearLayout.LayoutParams(-2,-2));item.setClickable(true);item.setFocusable(true);bar.addView(item,new LinearLayout.LayoutParams(0,-1,1f));item.setOnClickListener(v->{if(screen.equals("home")){homeHasInteracted=true;renderHome();}else if(!catalogReady){Toast.makeText(this,"গানের তালিকা প্রস্তুত হচ্ছে…",Toast.LENGTH_SHORT).show();}else if(screen.equals("index"))renderIndex();else renderSaved(screen);});}
+        for(int i=0;i<labels.length;i++){final String screen=screens[i];boolean active=screen.equals(currentScreen);LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);item.setGravity(Gravity.CENTER);ImageView itemIcon=new ImageView(this);itemIcon.setImageDrawable(Icons.get(this,navIcons[i],active?GREEN:MUTED));item.addView(itemIcon,new LinearLayout.LayoutParams(dp(22),dp(22)));addSpace(item,3);TextView itemLabel=label(labels[i],11,active?GREEN:MUTED,active);itemLabel.setGravity(Gravity.CENTER);item.addView(itemLabel,new LinearLayout.LayoutParams(-2,-2));item.setClickable(true);item.setFocusable(true);bar.addView(item,new LinearLayout.LayoutParams(0,-1,1f));item.setOnClickListener(v->{if(screen.equals("home")){homeHasInteracted=true;renderHome();}else if(!catalogReady){Toast.makeText(this,"গান সাজানো হচ্ছে…",Toast.LENGTH_SHORT).show();}else if(screen.equals("index"))renderIndex();else renderSaved(screen);});}
         return bar;
     }
 
@@ -2887,7 +2875,7 @@ public class MainActivity extends Activity {
         mic.setContentDescription("মাইক্রোফোনে গান খুঁজুন");
         mic.setOnClickListener(v -> {
             if (!catalogReady) {
-                Toast.makeText(this, "গানের তালিকা প্রস্তুত হচ্ছে…", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "গান সাজানো হচ্ছে…", Toast.LENGTH_SHORT).show();
                 return;
             }
             startOfflineVoice(search);
@@ -2948,7 +2936,7 @@ public class MainActivity extends Activity {
 
     /**
      * One search pass after the user pauses briefly, rather than rebuilding
-     * transient Bengali/phonetic search forms for all 583 songs on every key.
+     * transient Bengali/phonetic search forms for every song on every key.
      */
     private TextWatcher watcher(TextChangeListener callback) {
         return new TextWatcher() {
@@ -3033,7 +3021,7 @@ public class MainActivity extends Activity {
         // The app never downloads or stores media. Any temporary cache is disposable and capped at 1 MiB.
         File cache = getCacheDir();
         if (directorySize(cache) > CACHE_BUDGET_BYTES) deleteDirectoryContents(cache);
-        // Keep only known catalogue IDs in saved lists; each list is naturally limited to 583 songs.
+        // Keep only known catalogue IDs in saved lists; each list is naturally limited to the catalogue size.
         normalizeSavedSet("favorites");
         normalizeSavedSet("bookmarks");
     }

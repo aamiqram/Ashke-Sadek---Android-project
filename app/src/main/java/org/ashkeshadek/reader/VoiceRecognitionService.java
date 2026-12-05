@@ -83,14 +83,14 @@ public final class VoiceRecognitionService extends Service {
                 createEngine();
                 engine.start();
             } else if (engine.isWaitingForBegin() && engine.isModelReady()) {
-                sendText(RESULT_STATUS, "প্রস্তুত। এখন গানের একটি লাইন বলুন—মিল পাওয়া গেলে গানটি ছুঁয়ে খুলুন।");
+                sendText(RESULT_STATUS, "প্রস্তুত। গানের একটি লাইন বলুন; মিল পেলে গানটি ছুঁয়ে খুলুন।");
             } else if (engine.isRunning()) {
                 // A prewarm that is still loading will report readiness through
                 // the receiver as soon as its model finishes loading.
                 if (engine.isReleasing()) {
-                    sendError("ভয়েস মডেল বন্ধ হচ্ছে। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।");
+                    sendError("ভয়েস সার্চ বন্ধ হচ্ছে। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।");
                 } else if (engine.isModelReady()) {
-                    sendError("আগের ভয়েস সেশনটি এখনো বন্ধ হচ্ছে। আবার চেষ্টা করুন।");
+                    sendError("আগের ভয়েস সার্চ এখনো বন্ধ হচ্ছে। আবার চেষ্টা করুন।");
                 }
             } else {
                 engine.start();
@@ -167,9 +167,9 @@ public final class VoiceRecognitionService extends Service {
                     (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (manager != null && manager.getNotificationChannel(FOREGROUND_CHANNEL_ID) == null) {
                 android.app.NotificationChannel channel = new android.app.NotificationChannel(
-                        FOREGROUND_CHANNEL_ID, "কণ্ঠ খোঁজা",
+                        FOREGROUND_CHANNEL_ID, "ভয়েস সার্চ",
                         android.app.NotificationManager.IMPORTANCE_LOW);
-                channel.setDescription("মাইক্রোফোন শোনার সময় স্ট্যাটাস বারে দেখা যায়।");
+                channel.setDescription("মাইক শোনার সময় উপরের বারে দেখা যায়।");
                 channel.setSound(null, null);
                 manager.createNotificationChannel(channel);
             }
@@ -328,7 +328,7 @@ public final class VoiceRecognitionService extends Service {
     }
 
     private void finishMissingSession(int startId) {
-        sendError("ভয়েস প্রসেসটি বন্ধ হয়ে গিয়েছিল। আবার ভয়েস সার্চ শুরু করুন।");
+        sendError("ভয়েস সার্চ বন্ধ হয়ে গিয়েছিল। আবার শুরু করুন।");
         sendEmpty(RESULT_FINISHED);
         stopSelfResult(startId);
     }

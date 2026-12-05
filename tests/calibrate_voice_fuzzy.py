@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Calibration harness for the voice alignment matcher (VoiceMatchEngine).
 
-The Android voice search pipeline is: strict word scorer over all 583 songs ->
+The Android voice search pipeline is: strict word scorer over all 615 songs ->
 character-trigram sketch prefilter -> semi-global alignment of the transcript
 window against the lyrics. This script mirrors that pipeline over the real
 catalogue and measures, under seeded garbling and ordinary-speech blobs:

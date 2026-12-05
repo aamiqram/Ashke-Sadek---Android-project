@@ -6,7 +6,7 @@ def generatedVoiceAssets=layout.buildDirectory.dir("generated/offline-voice-asse
 def modelFolder='sherpa-onnx-bn-vosk-int8-19d0fc5'
 def modelBaseUrl='https://huggingface.co/bbbipul/vosk-small-streaming-bn-int8/resolve/19d0fc5'
 def appVersionCode=(findProperty('appVersionCode') ?: '2').toString().toInteger()
-def appVersionName=(findProperty('appVersionName') ?: '1.1.0-beta').toString()
+def appVersionName=(findProperty('appVersionName') ?: '1.2.0').toString()
 
 android {
     namespace 'org.ashkeshadek.reader'

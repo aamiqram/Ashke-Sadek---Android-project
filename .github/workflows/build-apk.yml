@@ -93,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           APP_VERSION_CODE=$((1000 + APP_RUN_NUMBER))
-          APP_VERSION_NAME="1.1.${APP_RUN_NUMBER}-beta"
+          APP_VERSION_NAME="1.2.${APP_RUN_NUMBER}"
           echo "APP_VERSION_CODE=$APP_VERSION_CODE" >> "$GITHUB_ENV"
           echo "APP_VERSION_NAME=$APP_VERSION_NAME" >> "$GITHUB_ENV"
           gradle --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease \

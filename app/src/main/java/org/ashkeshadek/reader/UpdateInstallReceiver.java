@@ -27,11 +27,11 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
                 context.startActivity(confirmation);
             }
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
-            Toast.makeText(context, "এশকে ছাদেক আপডেট ইনস্টল হয়েছে।",
+            Toast.makeText(context, "এশকে ছাদেকের নতুন সংস্করণ ইনস্টল হয়েছে।",
                     Toast.LENGTH_LONG).show();
         } else {
             String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            Toast.makeText(context, "আপডেট ইনস্টল করা যায়নি"
+            Toast.makeText(context, "নতুন সংস্করণ ইনস্টল করা যায়নি"
                     + (message == null ? "" : ": " + message), Toast.LENGTH_LONG).show();
         }
     }
