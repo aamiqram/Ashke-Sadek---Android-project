@@ -655,7 +655,7 @@ public class MainActivity extends Activity {
 
         LinearLayout bookCard = cardRow();
         ImageView bookLogo = new ImageView(this);
-        bookLogo.setImageResource(R.drawable.ic_book);
+        bookLogo.setImageResource(R.drawable.ic_brand_mark);
         bookCard.addView(bookLogo, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout bookInfo = new LinearLayout(this);
         bookInfo.setOrientation(LinearLayout.VERTICAL);
