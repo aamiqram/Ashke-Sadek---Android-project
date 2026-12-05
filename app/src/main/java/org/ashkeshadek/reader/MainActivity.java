@@ -849,29 +849,27 @@ public class MainActivity extends Activity {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
 
         GradientDrawable plate = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{0xFF2A6E57, 0xFF113830});
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFF12342A, 0xFF0B231C});
         plate.setCornerRadius(dp(26));
         LinearLayout cover = new LinearLayout(this);
         cover.setOrientation(LinearLayout.VERTICAL);
         cover.setGravity(Gravity.CENTER_HORIZONTAL);
         cover.setBackground(plate);
         cover.setElevation(dp(4));
-        cover.setPadding(dp(22), dp(28), dp(22), dp(28));
+        cover.setPadding(dp(22), dp(24), dp(22), dp(28));
 
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.logo_shrine);
+        logo.setImageResource(R.drawable.logo_final);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setAdjustViewBounds(true);
         logo.setContentDescription("এশকে ছাদেক");
-        cover.addView(logo, new LinearLayout.LayoutParams(dp(126), dp(148)));
+        GradientDrawable logoArt = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF12342A, 0xFF0B231C});
+        logoArt.setCornerRadius(dp(20));
+        logo.setBackground(logoArt);
+        logo.setClipToOutline(true);
+        cover.addView(logo, matchWrap());
         addSpace(cover, 14);
-        TextView title = label("এশকে ছাদেক", 34, 0xFFFFFFFF, true);
-        title.setGravity(Gravity.CENTER);
-        cover.addView(title, matchWrap());
-        addSpace(cover, 6);
-        TextView subtitle = label("ভান্ডারী গানের বই", 15, 0xFFCFE3D8, false);
-        subtitle.setGravity(Gravity.CENTER);
-        cover.addView(subtitle, matchWrap());
-        addSpace(cover, 12);
         TextView volumes = label("১ম খণ্ড  ·  ২য় খণ্ড  ·  ৩য় খণ্ড", 13, 0xFFE0EAE3, false);
         volumes.setGravity(Gravity.CENTER);
         cover.addView(volumes, matchWrap());
@@ -932,7 +930,7 @@ public class MainActivity extends Activity {
         body.setPadding(dp(18), dp(12), dp(18), dp(26));
 
         GradientDrawable plate = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{0xFF2A6E57, 0xFF113830});
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFF12342A, 0xFF0B231C});
         plate.setCornerRadius(dp(22));
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -941,11 +939,17 @@ public class MainActivity extends Activity {
         hero.setElevation(dp(3));
         hero.setPadding(dp(20), dp(22), dp(20), dp(22));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.logo_shrine);
+        logo.setImageResource(R.drawable.logo_final);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setAdjustViewBounds(true);
         logo.setContentDescription("এশকে ছাদেক");
-        hero.addView(logo, new LinearLayout.LayoutParams(dp(104), dp(122)));
-        addSpace(hero, 10);
+        GradientDrawable logoFrame = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF12342A, 0xFF0B231C});
+        logoFrame.setCornerRadius(dp(16));
+        logo.setBackground(logoFrame);
+        logo.setClipToOutline(true);
+        hero.addView(logo, new LinearLayout.LayoutParams(dp(150), -2));
+        addSpace(hero, 12);
         TextView name = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)",
                 17, 0xFFFFFFFF, true);
         name.setGravity(Gravity.CENTER);
