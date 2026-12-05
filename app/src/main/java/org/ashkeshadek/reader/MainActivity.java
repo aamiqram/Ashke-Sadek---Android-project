@@ -644,7 +644,21 @@ public class MainActivity extends Activity {
 
         LinearLayout hero = cardColumn();
         hero.setBackground(roundFill(GREEN_DARK, 22));
-        hero.setPadding(dp(20), dp(22), dp(20), dp(20));
+        hero.setPadding(dp(20), dp(20), dp(20), dp(20));
+        ImageView heroLogo = new ImageView(this);
+        heroLogo.setImageResource(R.drawable.logo_final);
+        heroLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        heroLogo.setAdjustViewBounds(true);
+        heroLogo.setContentDescription("এশকে ছাদেক");
+        GradientDrawable heroLogoFrame = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF12342A, 0xFF0B231C});
+        heroLogoFrame.setCornerRadius(dp(16));
+        heroLogo.setBackground(heroLogoFrame);
+        heroLogo.setClipToOutline(true);
+        LinearLayout.LayoutParams heroLogoParams = new LinearLayout.LayoutParams(dp(112), -2);
+        heroLogoParams.gravity = Gravity.CENTER_HORIZONTAL;
+        hero.addView(heroLogo, heroLogoParams);
+        addSpace(hero, 14);
         TextView heroTitle = label("এশকে ছাদেক", 30, 0xFFFFFFFF, true);
         TextView heroSub = label("শাহছুফি ছৈয়দ হযরত মৌলানা আহমদ উল্লাহ আল মাইজভাণ্ডারী আল পোমরাবী (কঃ)", 12, 0xFFE0EAE3, false);
         hero.addView(heroTitle);
